@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 120" width="460" height="120" role="img" aria-label="LG Injector">
   <rect width="460" height="120" rx="26" fill="#0d0f14"/>
   <rect x="1" y="1" width="458" height="118" rx="25" fill="none" stroke="#242936" stroke-width="2"/>
-  <g transform="translate(22 16) scale(0.72)">
+  <g transform="translate(49.8 17.5) scale(0.72)">
     <g fill="none" stroke="#f4f5f7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
       <rect x="10" y="22" width="84" height="56" rx="10"/>
       <path d="M34 96h36M52 78v18"/>
     </g>
     <path d="M31 50l15 15 28-30" fill="none" stroke="#e11d48" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="118" y="75" fill="#f4f5f7" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-1">LG Injector</text>
+  <text x="142" y="78.6" fill="#f4f5f7" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="700" textLength="263" lengthAdjust="spacingAndGlyphs">LG Injector</text>
 </svg>
