@@ -5,7 +5,7 @@
 <br>
 
 <p align="center">
-  <strong>Wallpaper manager, non-destructive Gallery injector and custom app installer<br>for rooted LG webOS TVs.</strong>
+  <strong>Wallpaper Manager, non-destructive Gallery-injector and Custom-App Installer<br>for rooted LG webOS TVs.</strong>
 </p>
 
 <br>
