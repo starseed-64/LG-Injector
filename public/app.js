@@ -1592,5 +1592,38 @@
     await loadTvStatus({ logResult: true });
   }
 
-  init();
+  // Pick up files dropped straight into the Wallpapers/ folder without a manual reload.
+  let lastLibrarySignature = '';
+  const librarySignature = (list) => list.map((w) => `${w.filename}:${w.sizeBytes}:${w.mtimeMs}`).join('|');
+
+  async function syncLibraryFromDisk() {
+    if (document.hidden || state.busy.upload || state.busy.inject || state.busy.restore) return;
+    try {
+      const data = await apiRequest('/api/wallpapers');
+      const incoming = Array.isArray(data?.wallpapers) ? data.wallpapers : [];
+      const signature = librarySignature(incoming);
+      if (signature === lastLibrarySignature) return;
+      const known = new Set(state.wallpapers.map((w) => w.filename));
+      const added = incoming.filter((w) => !known.has(w.filename));
+      const firstRun = lastLibrarySignature === '';
+      lastLibrarySignature = signature;
+      if (librarySignature(state.wallpapers) === signature) return;
+      applyWallpapersPayload(data);
+      renderAll();
+      if (!firstRun && added.length > 0) {
+        addLog('info', `Detected ${added.length} new wallpaper(s) in Wallpapers/: ${added.map((w) => w.filename).join(', ')}`);
+        showToast('success', `${added.length} new wallpaper(s) found`, added.map((w) => w.filename).join(', '));
+      }
+    } catch {
+      // Server unreachable or busy; try again on the next tick.
+    }
+  }
+
+  setInterval(syncLibraryFromDisk, 3000);
+  window.addEventListener('focus', syncLibraryFromDisk);
+  document.addEventListener('visibilitychange', syncLibraryFromDisk);
+
+  init().then(() => {
+    lastLibrarySignature = librarySignature(state.wallpapers);
+  });
 })();
