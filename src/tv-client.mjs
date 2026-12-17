@@ -188,6 +188,7 @@ async function connectSsh(tvConfig, password = '') {
 
 function execSsh(conn, command, stdinBuffer = null) {
   return new Promise((resolve, reject) => {
+    if (process.env.LGI_TRACE) console.error('[exec]', command.slice(0, 160).replace(/\n/g, ' | '));
     conn.exec(command, (err, stream) => {
       if (err) return reject(err);
       let stdout = '';
@@ -582,7 +583,8 @@ export async function injectWallpapers(tvConfig, password, normalizedEntries, th
       }
     }
 
-    const rebuildRes = await execSsh(conn, `set -e\n${rebuildCommands.join('\n')}`);
+    // Dropbear rejects commands longer than ~9 KB, so stream the script through stdin.
+    const rebuildRes = await execSsh(conn, 'sh -s', Buffer.from(`set -e\n${rebuildCommands.join('\n')}\n`, 'utf8'));
     if (rebuildRes.code !== 0) {
       throw new Error(`Failed building mount trees: ${rebuildRes.stderr.trim()}`);
     }
