@@ -1,6 +1,16 @@
-# LG Injector
+<p align="center">
+  <img src="docs/logo.svg" alt="LG Injector logo" width="120" height="120">
+</p>
 
-Cross-platform wallpaper manager, non-destructive Gallery injector and custom app installer for rooted LG webOS TVs.
+<h1 align="center">LG Injector</h1>
+
+<p align="center">
+  Wallpaper manager, non-destructive Gallery injector and custom app installer for rooted LG webOS TVs.
+</p>
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="LG Injector web UI" width="900">
+</p>
 
 LG Injector converts your photos to 4K (`3840x2160`) baseline sRGB JPEGs and mounts them over LG's built-in Gallery (`igallery`) themes using read-only-safe bind mounts on `/media/developer/lginjector`. LG's stock squashfs wallpapers stay untouched, and you can restore stock at any time.
 

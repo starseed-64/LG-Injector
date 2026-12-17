@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="LG Injector">
+  <rect width="128" height="128" rx="28" fill="#0d0f14"/>
+  <rect x="12" y="12" width="104" height="104" rx="22" fill="none" stroke="#1d212b" stroke-width="2"/>
+  <g fill="none" stroke="#f4f5f7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="22" y="30" width="84" height="56" rx="10"/>
+    <path d="M46 104h36M64 86v18"/>
+  </g>
+  <path d="M43 58l15 15 28-30" fill="none" stroke="#e11d48" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
