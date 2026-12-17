@@ -1,0 +1,11 @@
+{
+  "id": "com.starseed.hello-lg-injector",
+  "version": "1.0.0",
+  "vendor": "starseed",
+  "type": "web",
+  "main": "index.html",
+  "title": "Hello LG Injector",
+  "icon": "icon.png",
+  "largeIcon": "icon.png",
+  "bgColor": "#111111"
+}

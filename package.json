@@ -1,0 +1,18 @@
+{
+  "name": "lg-injector",
+  "version": "1.0.0",
+  "description": "Cross-platform wallpaper manager and non-destructive gallery injector and custom app installer for rooted LG webOS TVs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "sharp": "^0.33.5",
+    "ssh2": "^1.16.0"
+  }
+}

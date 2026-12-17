@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>LG Injector — LG webOS Gallery &amp; App Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="2.5" y="4.5" width="23" height="15.5" rx="2.75" stroke="currentColor" stroke-width="1.75"/>
+            <path d="M9.5 23.5H18.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <path d="M14 20V23.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <path d="M10.5 12.25L13 14.75L17.75 9.75" stroke="#e11d48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">LG Injector</h1>
+          <p class="brand-subtitle">Wallpapers &amp; custom apps for rooted LG webOS TVs</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="tvStatusPill" class="status-pill" data-tone="neutral" aria-live="polite" title="Click for TV connection details">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="tvStatusPillText" class="status-pill-text">Checking TV…</span>
+        </button>
+
+        <button type="button" id="refreshStatusBtn" class="btn btn-ghost" title="Refresh TV status">
+          <svg class="icon icon-spin-target" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M16.25 10A6.25 6.25 0 1 1 14.42 5.58M16.25 3.75V7.5H12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+
+        <button type="button" id="openAppsBtn" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M14 11v6M11 14h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Apps</span>
+        </button>
+
+        <button type="button" id="openSettingsBtn" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 12.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5Z" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M16.17 12.2a1.35 1.35 0 0 0 .27 1.49l.05.05a1.64 1.64 0 1 1-2.32 2.32l-.05-.05a1.35 1.35 0 0 0-1.49-.27 1.35 1.35 0 0 0-.82 1.24v.14a1.64 1.64 0 1 1-3.28 0v-.07a1.35 1.35 0 0 0-.88-1.24 1.35 1.35 0 0 0-1.49.27l-.05.05a1.64 1.64 0 1 1-2.32-2.32l.05-.05a1.35 1.35 0 0 0 .27-1.49 1.35 1.35 0 0 0-1.24-.82h-.14a1.64 1.64 0 1 1 0-3.28h.07a1.35 1.35 0 0 0 1.24-.88 1.35 1.35 0 0 0-.27-1.49l-.05-.05a1.64 1.64 0 1 1 2.32-2.32l.05.05a1.35 1.35 0 0 0 1.49.27h.06a1.35 1.35 0 0 0 .82-1.24v-.14a1.64 1.64 0 1 1 3.28 0v.07a1.35 1.35 0 0 0 .82 1.24 1.35 1.35 0 0 0 1.49-.27l.05-.05a1.64 1.64 0 1 1 2.32 2.32l-.05.05a1.35 1.35 0 0 0-.27 1.49v.06a1.35 1.35 0 0 0 1.24.82h.14a1.64 1.64 0 1 1 0 3.28h-.07a1.35 1.35 0 0 0-1.24.82Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>TV Connection</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-column" aria-label="TV Preview and Controls">
+        <div class="stage-header">
+          <div class="stage-selection">
+            <span id="previewIndex" class="mono-tag">No selection</span>
+            <h2 id="previewFilename" class="stage-filename">Select or add a wallpaper</h2>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Wallpaper fit mode">
+            <button type="button" id="fitCoverBtn" class="segmented-btn" data-fit="cover" aria-pressed="true" disabled>
+              <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="3" width="13" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M4.5 6H6V4.5M11.5 10H10V11.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Fill 16:9 (Cover)</span>
+            </button>
+            <button type="button" id="fitContainBtn" class="segmented-btn" data-fit="contain" aria-pressed="false" disabled>
+              <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="1.5" y="3" width="13" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                <rect x="4.5" y="4.5" width="7" height="7" rx="0.75" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.1"/>
+              </svg>
+              <span>Fit Whole Image (Letterbox)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tv-assembly">
+          <div class="tv-ambient-glow" aria-hidden="true"></div>
+          <div class="tv-bezel">
+            <div class="tv-screen" id="tvScreen">
+              <img id="previewImage" class="tv-screen-img" alt="" hidden>
+
+              <div id="previewEmpty" class="tv-empty">
+                <div class="tv-empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none">
+                    <rect x="4" y="7" width="28" height="22" rx="3" stroke="currentColor" stroke-width="1.6"/>
+                    <circle cx="13" cy="15" r="2.2" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M6.5 25.5L14.5 18.5L20 23.5L24.5 19.5L29.5 24.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <p class="tv-empty-title">16:9 OLED Preview</p>
+                <p class="tv-empty-copy">Drop artwork into the library on the right to preview framing and 4K readiness.</p>
+              </div>
+
+              <div id="previewOverlay" class="tv-overlay" hidden>
+                <div class="tv-meta-pills">
+                  <span id="previewDims" class="glass-pill mono"></span>
+                  <span id="previewSize" class="glass-pill mono"></span>
+                  <span id="previewEncodingBadge" class="glass-pill"></span>
+                  <span id="previewDisabledBadge" class="glass-pill glass-pill-muted" hidden>Excluded from inject</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tv-chin" aria-hidden="true">
+              <span id="tvPowerLed" class="tv-led" data-tone="neutral"></span>
+            </div>
+          </div>
+          <div class="tv-stand" aria-hidden="true">
+            <div class="tv-stand-neck"></div>
+            <div class="tv-stand-base"></div>
+          </div>
+        </div>
+
+        <div id="tvContextBanner" class="context-banner" hidden></div>
+
+        <div class="action-card">
+          <div class="themes-row">
+            <div class="themes-header">
+              <span class="section-label">Target TV Galleries</span>
+              <span id="tvTelemetrySummary" class="telemetry-inline"></span>
+            </div>
+            <div id="themesGroup" class="theme-pills" role="group" aria-label="Target gallery themes"></div>
+          </div>
+
+          <div class="cta-row">
+            <button type="button" id="injectBtn" class="btn btn-primary btn-lg">
+              <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 3.25V12.5M10 3.25L6.5 6.75M10 3.25L13.5 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M3.5 12.75V14.5A2.25 2.25 0 0 0 5.75 16.75H14.25A2.25 2.25 0 0 0 16.5 14.5V12.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="cta-text">
+                <span id="injectBtnLabel" class="cta-main">Inject to TV</span>
+                <span id="injectBtnSub" class="cta-sub">0 wallpapers · 3 galleries</span>
+              </span>
+            </button>
+
+            <button type="button" id="restoreBtn" class="btn btn-outline btn-lg" title="Non-destructive: unmounts custom overlay and brings back original LG paintings instantly">
+              <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4.25 8.5A6.25 6.25 0 1 1 5.6 14.2M4.25 4.25V8.5H8.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="cta-text">
+                <span class="cta-main">Restore Stock Paintings</span>
+                <span class="cta-sub">Non-destructive · Instant unmount</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="library-column" aria-label="Wallpaper Library">
+        <div class="panel library-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 class="panel-title">Wallpaper Library</h2>
+              <span id="libraryCountBadge" class="count-pill mono">0</span>
+            </div>
+            <span id="conversionSummaryBadge" class="badge badge-amber" hidden></span>
+          </div>
+
+          <div id="uploadDropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop images here or click to add wallpapers">
+            <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple hidden>
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 16V6M12 6L8.25 9.75M12 6L15.75 9.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 15.5V17A3 3 0 0 0 7 20H17A3 3 0 0 0 20 17V15.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="dropzone-copy">
+              <span id="dropzoneTitle" class="dropzone-title">Drop images here or click to add</span>
+              <span id="dropzoneSub" class="dropzone-sub">JPG, PNG, WebP · Auto-converts to 4K Baseline on inject</span>
+            </div>
+          </div>
+
+          <div id="wallpaperList" class="wallpaper-list" role="listbox" aria-label="Wallpapers"></div>
+        </div>
+      </aside>
+    </main>
+
+    <footer id="activityFooter" class="activity-footer" data-open="false">
+      <div class="activity-bar">
+        <button type="button" id="toggleLogBtn" class="activity-toggle" aria-expanded="false" aria-controls="activityBody">
+          <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 4L6 7.5L2.5 11M7.5 11.5H13.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="activity-title">Activity Log</span>
+          <span id="logCountPill" class="log-count mono">0</span>
+          <span id="logLatestPreview" class="activity-latest">Ready</span>
+        </button>
+
+        <div class="activity-bar-actions">
+          <button type="button" id="clearLogBtn" class="btn-link" hidden>Clear</button>
+          <button type="button" id="toggleLogChevronBtn" class="icon-btn" aria-label="Toggle activity log" aria-expanded="false">
+            <svg class="icon-xs chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 10L8 6L12 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="activityBody" class="activity-body" hidden>
+        <div id="logEntries" class="log-entries"></div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="settingsDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawerTitle" class="drawer-title">TV Connection</h2>
+        <p class="drawer-subtitle">Configure SSH access to your rooted LG webOS TV</p>
+      </div>
+      <button type="button" id="closeSettingsBtn" class="icon-btn" aria-label="Close TV Connection settings">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <div id="drawerStatusCard" class="drawer-status-card" data-tone="neutral">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div class="drawer-status-copy">
+          <strong id="drawerStatusTitle">Checking connection…</strong>
+          <span id="drawerStatusDetail"></span>
+        </div>
+      </div>
+
+      <form id="connectionForm" class="settings-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="tvHostInput">TV IP Address</label>
+          <input id="tvHostInput" name="host" type="text" class="input mono" placeholder="192.168.1.50" autocomplete="off" spellcheck="false" required>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="tvPortInput">SSH Port</label>
+            <input id="tvPortInput" name="port" type="number" class="input mono" min="1" max="65535" value="22" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="tvUserInput">Username</label>
+            <input id="tvUserInput" name="username" type="text" class="input mono" value="root" autocomplete="off" spellcheck="false" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Authentication Mode</span>
+          <div class="segmented segmented-full" role="radiogroup" aria-label="Authentication mode">
+            <button type="button" id="authKeyTab" class="segmented-btn" data-auth-mode="key" aria-pressed="true">SSH Key</button>
+            <button type="button" id="authPasswordTab" class="segmented-btn" data-auth-mode="password" aria-pressed="false">Password</button>
+          </div>
+        </div>
+
+        <div id="keyPathField" class="field">
+          <label class="field-label" for="tvKeyPathInput">Private Key Path</label>
+          <input id="tvKeyPathInput" name="privateKeyPath" type="text" class="input mono" list="detectedKeysList" placeholder="~/.ssh/id_ed25519" autocomplete="off" spellcheck="false">
+          <datalist id="detectedKeysList"></datalist>
+          <div id="detectedKeyChips" class="chip-list" hidden></div>
+        </div>
+
+        <div id="passwordField" class="field" hidden>
+          <div class="field-label-row">
+            <label class="field-label" for="tvPasswordInput">Session Password</label>
+            <span id="passwordSetBadge" class="badge badge-emerald" hidden>Active in memory</span>
+          </div>
+          <input id="tvPasswordInput" name="password" type="password" class="input" placeholder="Enter root SSH password" autocomplete="new-password">
+          <p class="field-hint">Kept in memory only, never saved to disk.</p>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="saveTestBtn" class="btn btn-primary btn-block">
+            <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M4.5 10.5L8.25 14.25L15.75 6.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="saveTestBtnLabel">Save &amp; Test Connection</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="helper-card">
+        <div class="helper-header">
+          <div class="helper-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M12.5 7.5a3.5 3.5 0 1 1-4.88 3.22L4 14.35V16.5H6.5V14.75H8.25V13L9.48 11.77A3.5 3.5 0 0 1 12.5 7.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="helper-title">One-Click Mac/PC Key Setup</h3>
+            <p class="helper-copy">First time from this computer? Temporarily toggle Telnet ON in Homebrew Channel, click below, then turn Telnet back OFF.</p>
+          </div>
+        </div>
+
+        <button type="button" id="authorizeKeyBtn" class="btn btn-secondary btn-block">
+          <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 2.75L15.75 5.25V9.75C15.75 13.5 13.25 16.25 10 17.5C6.75 16.25 4.25 13.5 4.25 9.75V5.25L10 2.75Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M7.75 10L9.25 11.5L12.5 8.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="authorizeKeyBtnLabel">Authorize This Computer via Telnet</span>
+        </button>
+
+        <div id="authorizeResult" class="helper-result" hidden></div>
+      </div>
+
+      <div class="drawer-footer-meta">
+        <span class="meta-label">Local Wallpapers Folder</span>
+        <code id="wallpapersDirDisplay" class="meta-path">—</code>
+      </div>
+    </div>
+  </aside>
+
+  <div id="appsBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="appsDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="appsTitle" hidden>
+    <div class="drawer-header">
+      <div>
+        <h2 id="appsTitle" class="drawer-title">Custom Apps</h2>
+        <p class="drawer-subtitle">Install your own webOS apps (folder or .ipk) on the TV</p>
+      </div>
+      <button type="button" id="closeAppsBtn" class="icon-btn" aria-label="Close Apps">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="settings-form">
+        <div class="field">
+          <span class="section-label">Local library</span>
+          <p class="helper-text">Drop app folders (with <code>appinfo.json</code>) or <code>.ipk</code> files into <code id="appsDirDisplay" class="meta-path">Apps/</code>, or upload an .ipk here.</p>
+          <div style="display:flex;gap:8px;margin:8px 0">
+            <button type="button" id="appsUploadBtn" class="btn btn-secondary">Upload .ipk</button>
+            <button type="button" id="appsRefreshBtn" class="btn btn-ghost">Refresh</button>
+            <input type="file" id="appsFileInput" accept=".ipk" hidden>
+          </div>
+          <div id="localAppsList" class="app-list"></div>
+        </div>
+        <div class="field">
+          <span class="section-label">Installed on TV</span>
+          <div id="tvAppsList" class="app-list"><p class="helper-text">Loading…</p></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script defer src="/app.js"></script>
+  <script defer src="/apps.js"></script>
+</body>
+</html>
