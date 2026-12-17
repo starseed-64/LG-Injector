@@ -19,7 +19,7 @@ If macOS blocks the first double-click, right-click `Start LG Injector.command` 
 ### Windows
 Double-click **`Start LG Injector.bat`** (or run `npm start` in PowerShell / Command Prompt).
 
-On first run, both launchers install `node_modules` automatically, start the local server at `http://127.0.0.1:4190`, and open your browser.
+On first run, both launchers install `node_modules` automatically, start the local server at `http://127.0.0.1:4747`, and open your browser.
 
 Pass `--no-open` (or set `LGINJECTOR_NO_OPEN=1`) to run headless without opening a browser tab.
 

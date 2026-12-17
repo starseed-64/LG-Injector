@@ -167,7 +167,7 @@ function decodeRouteFilename(rawSegment) {
 
 export function createServer({
   rootDir = DEFAULT_ROOT_DIR,
-  port = Number(process.env.PORT) || 4190,
+  port = Number(process.env.PORT) || 4747,
   host = '127.0.0.1',
   tvClient = defaultTvClient,
 } = {}) {
@@ -653,7 +653,7 @@ const isDirectRun =
 
 if (isDirectRun) {
   const noOpen = process.argv.includes('--no-open') || process.env.LGINJECTOR_NO_OPEN === '1';
-  const port = Number(process.env.PORT) || 4190;
+  const port = Number(process.env.PORT) || 4747;
   const app = createServer({ rootDir: DEFAULT_ROOT_DIR, port });
 
   app
