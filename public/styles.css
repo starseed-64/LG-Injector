@@ -1792,3 +1792,6 @@ button:disabled {
 .app-row-copy span { font-size: 12px; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .app-row-actions .btn { padding: 4px 10px; font-size: 12px; }
+
+/* Author display rules (flex/block) must not override the hidden attribute */
+[hidden] { display: none !important; }
