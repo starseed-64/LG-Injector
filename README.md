@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="LG Injector" width="440">
+  <img src="docs/logo-banner.svg" alt="LG Injector" width="420">
 </p>
 
 <br>
