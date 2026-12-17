@@ -23,7 +23,7 @@ import { createServer } from '../src/server.mjs';
 import { buildInitScript } from '../src/tv-client.mjs';
 
 const execFileAsync = promisify(execFile);
-const WALLPAPER1_PATH = path.join(DEFAULT_ROOT_DIR, 'Wallpapers', 'Wallpaper1.jpg');
+const WALLPAPER1_PATH = path.join(DEFAULT_ROOT_DIR, 'test', 'fixtures', 'Wallpaper1.jpg');
 
 async function sha256File(filePath) {
   const bytes = await fs.readFile(filePath);
@@ -31,7 +31,7 @@ async function sha256File(filePath) {
 }
 
 describe('LG Injector image inspection and normalization', () => {
-  it('detects Wallpapers/Wallpaper1.jpg as 3840x2160 progressive JPEG needing conversion', async () => {
+  it('detects the Wallpaper1.jpg fixture as 3840x2160 progressive JPEG needing conversion', async () => {
     const info = await inspectImage(WALLPAPER1_PATH);
     assert.equal(info.filename, 'Wallpaper1.jpg');
     assert.equal(info.width, 3840);

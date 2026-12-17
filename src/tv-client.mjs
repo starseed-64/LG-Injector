@@ -16,6 +16,9 @@ export const REMOTE_ENABLED_FLAG = `${REMOTE_BASE_DIR}/enabled`;
 export const REMOTE_MANIFEST_PATH = `${REMOTE_BASE_DIR}/manifest.json`;
 export const REMOTE_INIT_SCRIPT_PATH = '/var/lib/webosbrew/init.d/30-lginjector';
 export const IGALLERY_DATA_ROOT = '/mnt/lg/appstore/preload/igallery/files/data';
+// The stock Art Gallery theme also plays six paintings straight from the app's read-only assets.
+export const IGALLERY_APP_ART_DIR = '/usr/palm/applications/com.webos.app.igallery/assets/artgallery1';
+export const APP_ART_MOUNT_NAME = 'app-artgallery1';
 
 function shellQuote(value) {
   return `'${String(value).replace(/'/g, `'\\''`)}'`;
@@ -28,6 +31,13 @@ export function buildInitScript() {
     `TARGET_ROOT="${IGALLERY_DATA_ROOT}"`,
     '',
     '[ -f /media/developer/lginjector/enabled ] || exit 0',
+    '',
+    'dst_for() {',
+    '  case "$1" in',
+    `    ${APP_ART_MOUNT_NAME}) echo "${IGALLERY_APP_ART_DIR}" ;;`,
+    '    *) echo "$TARGET_ROOT/$1" ;;',
+    '  esac',
+    '}',
     '',
     'unmount_target() {',
     '  dst="$1"',
@@ -47,7 +57,7 @@ export function buildInitScript() {
     '  for src in "$BASE/mounts/"*; do',
     '    [ -d "$src" ] || continue',
     '    theme="$(basename "$src")"',
-    '    dst="$TARGET_ROOT/$theme"',
+    '    dst="$(dst_for "$theme")"',
     '    [ -d "$dst" ] || continue',
     '    unmount_target "$dst"',
     '    if mount --bind "$src" "$dst" 2>/dev/null || mount -o bind "$src" "$dst" 2>/dev/null; then',
@@ -71,9 +81,9 @@ export function buildInitScript() {
     '  for src in "$BASE/mounts/"*; do',
     '    [ -d "$src" ] || continue',
     '    theme="$(basename "$src")"',
-    '    dst="$TARGET_ROOT/$theme"',
+    '    dst="$(dst_for "$theme")"',
     '    [ -d "$dst" ] || continue',
-    '    if ! grep -q " /mnt/lg/appstore/preload/igallery/files/data/$theme " /proc/mounts; then',
+    '    if ! grep -q " $dst " /proc/mounts; then',
     '      mount --bind "$src" "$dst" 2>/dev/null || mount -o bind "$src" "$dst" 2>/dev/null',
     '    fi',
     '  done',
@@ -460,6 +470,13 @@ async function unmountAllGalleryThemes(conn) {
     '  done',
     '  echo "unmounted:$m"',
     'done',
+    `m=${shellQuote(IGALLERY_APP_ART_DIR)}`,
+    'tries=0',
+    'while grep -q " $m " /proc/mounts && [ "$tries" -lt 10 ]; do',
+    '  umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || break',
+    '  tries=$((tries + 1))',
+    'done',
+    'echo "unmounted:$m"',
   ].join('\n');
   return execSsh(conn, cmd);
 }
@@ -527,6 +544,22 @@ export async function injectWallpapers(tvConfig, password, normalizedEntries, th
       throw new Error(`No stock gallery JPEG slots found under ${IGALLERY_DATA_ROOT} for themes: ${requestedThemes.join(', ')}`);
     }
 
+    let appArtFiles = [];
+    if (themeSlots.has('artgallery')) {
+      const appRes = await execSsh(
+        conn,
+        `find ${shellQuote(IGALLERY_APP_ART_DIR)} -maxdepth 1 -type f -name "*.jpg" -exec basename {} \\; 2>/dev/null`,
+      );
+      appArtFiles = appRes.stdout
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+      if (appArtFiles.length > 0) {
+        log.push(`Art Gallery also plays ${appArtFiles.length} stock paintings from the app assets; overriding them too`);
+      }
+    }
+
     const mkdirRes = await execSsh(
       conn,
       `mkdir -p ${shellQuote(REMOTE_WALLPAPERS_DIR)} ${shellQuote(REMOTE_MOUNTS_DIR)} ${shellQuote(path.posix.dirname(REMOTE_INIT_SCRIPT_PATH))}`,
@@ -579,6 +612,21 @@ export async function injectWallpapers(tvConfig, password, normalizedEntries, th
         const dst = `${mountDir}/${stockName}`;
         rebuildCommands.push(`ln ${shellQuote(src)} ${shellQuote(dst)} 2>/dev/null || cp ${shellQuote(src)} ${shellQuote(dst)}`);
         manifestMapping[theme].push({ slot: stockName, file: chosen.remoteName, source: chosen.sourceFilename });
+        totalSlotsMapped += 1;
+      }
+    }
+
+    if (appArtFiles.length > 0) {
+      const mountDir = `${REMOTE_MOUNTS_DIR}/${APP_ART_MOUNT_NAME}`;
+      rebuildCommands.push(`mkdir -p ${shellQuote(mountDir)}`);
+      manifestMapping[APP_ART_MOUNT_NAME] = [];
+      for (let idx = 0; idx < appArtFiles.length; idx += 1) {
+        const stockName = appArtFiles[idx];
+        const chosen = uploadedFiles[(idx + 1) % uploadedFiles.length];
+        const src = `${REMOTE_WALLPAPERS_DIR}/${chosen.remoteName}`;
+        const dst = `${mountDir}/${stockName}`;
+        rebuildCommands.push(`ln ${shellQuote(src)} ${shellQuote(dst)} 2>/dev/null || cp ${shellQuote(src)} ${shellQuote(dst)}`);
+        manifestMapping[APP_ART_MOUNT_NAME].push({ slot: stockName, file: chosen.remoteName, source: chosen.sourceFilename });
         totalSlotsMapped += 1;
       }
     }

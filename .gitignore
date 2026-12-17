@@ -3,3 +3,7 @@ node_modules/
 config.json
 .DS_Store
 Thumbs.db
+
+# Personal wallpapers stay local
+Wallpapers/*
+!Wallpapers/.gitkeep

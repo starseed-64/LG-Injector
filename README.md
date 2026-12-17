@@ -66,4 +66,4 @@ Click **Restore Stock** in the UI. LG Injector disables `/media/developer/lginje
 npm test
 ```
 
-Tests run purely locally against fixtures and read-only `Wallpapers/Wallpaper1.jpg` without connecting to any TV.
+Tests run purely locally against fixtures and the `test/fixtures/Wallpaper1.jpg` fixture without connecting to any TV.
