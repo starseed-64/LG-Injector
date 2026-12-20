@@ -1109,3 +1109,296 @@ export async function launchApp(tvConfig, password, id) {
     }
   }
 }
+
+// ---- Home launcher themes -----------------------------------------------------
+//
+// The Home bar (com.webos.app.home) is a QML app that webOS restores from a CRIU snapshot. Everything
+// the snapshot already loaded (GlobalStyle, the ribbon, ...) is frozen in it, so a theme has to:
+// bind-mount patched QML over the launcher, drop the snapshot the same way LG's own scripts do
+// (remove its pgid), and cold-start Home once so webOS dumps a fresh snapshot that contains the theme.
+
+export const HOME_QML_DIR = '/usr/palm/applications/com.webos.app.home/qml';
+export const REMOTE_HOME_THEME_DIR = `${REMOTE_BASE_DIR}/home-theme`;
+export const REMOTE_THEME_INIT_SCRIPT_PATH = '/var/lib/webosbrew/init.d/31-lginjector-theme';
+const HOME_SNAPSHOT_TMP = '/tmp/checkpoint/com.webos.app.home';
+const HOME_SNAPSHOT_EMMC = '/mnt/lg/cmn_data/checkpoint/com.webos.app.home';
+const ROOT_VIEW_DIR = '/tmp/lginjector-rootview';
+
+function closeQuietly(conn) {
+  if (!conn) return;
+  try {
+    conn.end();
+  } catch {
+    // ignore
+  }
+}
+
+function execSshBuffer(conn, command) {
+  return new Promise((resolve, reject) => {
+    conn.exec(command, (err, stream) => {
+      if (err) return reject(err);
+      const chunks = [];
+      let stderr = '';
+      stream.on('data', (chunk) => chunks.push(chunk));
+      stream.stderr.on('data', (chunk) => {
+        stderr += chunk.toString('utf8');
+      });
+      stream.once('close', (code) => resolve({ code: code ?? 0, stdout: Buffer.concat(chunks), stderr }));
+      stream.once('error', reject);
+    });
+  });
+}
+
+let scriptCounter = 0;
+
+// Scripts go to a file first: tools such as luna-send read stdin and would swallow the rest of a piped script.
+async function runScript(conn, lines) {
+  const file = `/tmp/lginjector-${process.pid}-${(scriptCounter += 1)}.sh`;
+  return execSsh(
+    conn,
+    `cat > ${file} && sh ${file} </dev/null; rc=$?; rm -f ${file}; exit $rc`,
+    Buffer.from(`${lines.join('\n')}\n`, 'utf8'),
+  );
+}
+
+const THEME_SHELL_VARS = [
+  `B=${shellQuote(REMOTE_HOME_THEME_DIR)}`,
+  `H=${shellQuote(HOME_QML_DIR)}`,
+  `C=${shellQuote(HOME_SNAPSHOT_TMP)}`,
+  `E=${shellQuote(HOME_SNAPSHOT_EMMC)}`,
+];
+
+const UNMOUNT_HOME_LINES = [
+  't=0',
+  'while grep -q " $H " /proc/mounts && [ "$t" -lt 10 ]; do umount "$H" 2>/dev/null || umount -l "$H" 2>/dev/null || break; t=$((t + 1)); done',
+];
+
+const STOP_HOME_LINES = [
+  'kill $(pidof com.webos.app.home) 2>/dev/null',
+  'w=0',
+  'while pidof com.webos.app.home >/dev/null && [ "$w" -lt 10 ]; do sleep 1; w=$((w + 1)); done',
+];
+
+const PRELOAD_HOME = `luna-send -n 1 luna://com.webos.service.applicationmanager/launch '{"id":"com.webos.app.home","preload":"full"}' >/dev/null`;
+const SHOW_HOME = `luna-send -n 1 luna://com.webos.service.applicationmanager/launch '{"id":"com.webos.app.home"}' >/dev/null`;
+
+// Cold start: no snapshot to restore, so Home reads every QML file from disk and webOS dumps a new snapshot.
+// SAM needs a moment to notice the old process died before it accepts a new launch.
+const COLD_START_HOME_LINES = [
+  'rm -f "$C/pgid" "$E/pgid"',
+  ...STOP_HOME_LINES,
+  'for attempt in 1 2 3; do',
+  '  sleep 2',
+  `  ${PRELOAD_HOME}`,
+  '  w=0',
+  '  while ! pidof com.webos.app.home >/dev/null && [ "$w" -lt 8 ]; do sleep 1; w=$((w + 1)); done',
+  '  pidof com.webos.app.home >/dev/null && break',
+  'done',
+  'pidof com.webos.app.home >/dev/null || { echo "Home did not start" >&2; exit 6; }',
+  'w=0',
+  'while [ ! -f "$E/pgid" ] && [ "$w" -lt 30 ]; do sleep 1; w=$((w + 1)); done',
+  '[ -f "$E/pgid" ] && cp "$E/MD5SUM" "$B/snapshot.md5" 2>/dev/null',
+  'true',
+];
+
+export function buildThemeInitScript() {
+  return [
+    '#!/bin/sh',
+    ...THEME_SHELL_VARS,
+    '[ -f "$B/enabled" ] || exit 0',
+    '[ -f "$B/qml/main.qml" ] || exit 0',
+    '(',
+    '  i=0',
+    '  while [ ! -f "$H/main.qml" ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done',
+    '  [ -f "$H/main.qml" ] || exit 0',
+    '  if [ "$(cat /etc/starfish-release 2>/dev/null)" != "$(cat "$B/firmware" 2>/dev/null)" ]; then',
+    '    rm -f "$B/enabled"',
+    '    exit 0',
+    '  fi',
+    '  grep -q " $H " /proc/mounts || mount --bind "$B/qml" "$H" || exit 0',
+    '  w=0',
+    '  while ! pidof com.webos.app.home >/dev/null && [ "$w" -lt 90 ]; do sleep 1; w=$((w + 1)); done',
+    '  if [ -f "$E/pgid" ] && cmp -s "$E/MD5SUM" "$B/snapshot.md5"; then',
+    ...STOP_HOME_LINES.map((l) => `    ${l}`),
+    `    ${PRELOAD_HOME}`,
+    '  else',
+    ...COLD_START_HOME_LINES.map((l) => `    ${l}`),
+    '  fi',
+    ') >/dev/null 2>&1 &',
+    'exit 0',
+    '',
+  ].join('\n');
+}
+
+async function captureScreenPng(conn, method = 'GRAPHIC') {
+  const remote = `/tmp/lginjector-capture-${process.pid}.png`;
+  const payload = JSON.stringify({ path: remote, width: 1920, height: 1080, method, format: 'PNG' });
+  const res = await execSsh(conn, `luna-send -n 1 luna://com.webos.service.tv.capture/executeOneShot ${shellQuote(payload)}`);
+  if (!/"returnValue"\s*:\s*true/.test(res.stdout)) throw new Error(`Screen capture failed: ${res.stdout.trim() || res.stderr.trim()}`);
+  const file = await execSshBuffer(conn, `cat ${shellQuote(remote)}; rm -f ${shellQuote(remote)}`);
+  if (file.code !== 0 || file.stdout.length === 0) throw new Error('Screen capture produced no image.');
+  return file.stdout;
+}
+
+// A launcher whose QML failed to load leaves the bottom of the UI layer empty.
+export async function homeLooksRendered(png) {
+  const { default: sharp } = await import('sharp');
+  const stats = await sharp(png).extract({ left: 0, top: 820, width: 1920, height: 260 }).stats();
+  return Math.max(...stats.channels.slice(0, 3).map((c) => c.stdev)) > 10;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function showHomeAndCapture(conn, timeoutMs = 15000) {
+  await runScript(conn, [SHOW_HOME]);
+  const deadline = Date.now() + timeoutMs;
+  await sleep(2500);
+  while (Date.now() < deadline) {
+    const png = await captureScreenPng(conn).catch(() => null);
+    if (png && (await homeLooksRendered(png))) {
+      await sleep(1500);
+      return (await captureScreenPng(conn).catch(() => null)) || png;
+    }
+    await sleep(1500);
+  }
+  return null;
+}
+
+async function toPreviewDataUrl(png) {
+  const { default: sharp } = await import('sharp');
+  const jpg = await sharp(png).resize(1280).jpeg({ quality: 82 }).toBuffer();
+  return `data:image/jpeg;base64,${jpg.toString('base64')}`;
+}
+
+export async function captureTvScreen(tvConfig, password = '', method = 'DISPLAY') {
+  if (!['DISPLAY', 'GRAPHIC'].includes(method)) throw new Error(`Unknown capture method ${method}`);
+  let conn;
+  try {
+    conn = await connectSsh(tvConfig, password);
+    return await captureScreenPng(conn, method);
+  } finally {
+    closeQuietly(conn);
+  }
+}
+
+export async function getHomeThemeStatus(tvConfig, password = '') {
+  let conn;
+  try {
+    conn = await connectSsh(tvConfig, password);
+    const res = await runScript(conn, [
+      ...THEME_SHELL_VARS,
+      'grep -q " $H " /proc/mounts && echo mounted=1 || echo mounted=0',
+      '[ -f "$B/enabled" ] && echo enabled=1 || echo enabled=0',
+      'echo "@@ACTIVE@@"',
+      'cat "$B/active.json" 2>/dev/null',
+    ]);
+    const [head, activeRaw = ''] = res.stdout.split('@@ACTIVE@@');
+    let active = null;
+    try {
+      active = activeRaw.trim() ? JSON.parse(activeRaw) : null;
+    } catch {
+      active = null;
+    }
+    const mounted = /mounted=1/.test(head);
+    const enabled = /enabled=1/.test(head);
+    return { ok: true, mounted, enabled, active: mounted && enabled ? active : null };
+  } finally {
+    closeQuietly(conn);
+  }
+}
+
+async function restoreStockLauncher(conn) {
+  return runScript(conn, [
+    ...THEME_SHELL_VARS,
+    ...UNMOUNT_HOME_LINES,
+    'rm -f "$B/enabled" "$B/active.json" "$B/snapshot.md5"',
+    'grep -q " $H " /proc/mounts && { echo "launcher is still mounted" >&2; exit 5; }',
+    ...COLD_START_HOME_LINES,
+  ]);
+}
+
+export async function applyHomeTheme(tvConfig, password, theme, { applyPatches, patchedFiles }) {
+  const log = [];
+  let conn;
+  try {
+    conn = await connectSsh(tvConfig, password);
+    log.push(`Connected to ${tvConfig.host}:${tvConfig.port || 22}`);
+
+    const staging = `${REMOTE_HOME_THEME_DIR}/staging`;
+    // A non-recursive bind of / shows the stock launcher even while a theme is mounted over it.
+    const prep = await runScript(conn, [
+      'set -e',
+      `[ -f ${shellQuote(`${HOME_QML_DIR}/main.qml`)} ] || { echo "Home launcher QML not found at ${HOME_QML_DIR}" >&2; exit 3; }`,
+      `mkdir -p ${shellQuote(REMOTE_HOME_THEME_DIR)} ${shellQuote(ROOT_VIEW_DIR)}`,
+      `grep -q " ${ROOT_VIEW_DIR} " /proc/mounts || mount --bind / ${shellQuote(ROOT_VIEW_DIR)}`,
+      `rm -rf ${shellQuote(staging)}`,
+      `mkdir -p ${shellQuote(staging)}`,
+      `cp -a ${shellQuote(`${ROOT_VIEW_DIR}${HOME_QML_DIR}`)}/. ${shellQuote(staging)}/`,
+      `umount ${shellQuote(ROOT_VIEW_DIR)}`,
+    ]);
+    if (prep.code !== 0) throw new Error(`Could not copy the stock launcher: ${prep.stderr.trim() || `exit ${prep.code}`}`);
+    log.push('Copied the stock Home launcher from the TV');
+
+    const sources = new Map();
+    for (const rel of patchedFiles) {
+      const res = await execSshBuffer(conn, `cat ${shellQuote(`${staging}/${rel}`)}`);
+      if (res.code === 0) sources.set(rel, res.stdout.toString('utf8'));
+    }
+    const patched = applyPatches(sources);
+    log.push(`Patched ${patched.size} launcher file(s) for ${theme.name}`);
+
+    let sftp = null;
+    try {
+      sftp = await openSftp(conn);
+    } catch {
+      sftp = null;
+    }
+    for (const [rel, content] of patched) {
+      const remote = `${staging}/${rel}`;
+      await execSsh(conn, `mkdir -p ${shellQuote(path.posix.dirname(remote))}`);
+      await uploadTextAtomic(conn, sftp, content, remote);
+    }
+
+    const active = { id: theme.id, name: theme.name, version: theme.version, appliedAt: new Date().toISOString() };
+    const swap = await runScript(conn, [
+      ...THEME_SHELL_VARS,
+      ...UNMOUNT_HOME_LINES,
+      'rm -rf "$B/qml.prev"',
+      '[ -d "$B/qml" ] && mv "$B/qml" "$B/qml.prev"',
+      'mv "$B/staging" "$B/qml"',
+      'mount --bind "$B/qml" "$H" || { echo "bind mount failed" >&2; exit 4; }',
+      `printf '%s' ${shellQuote(JSON.stringify(active))} > "$B/active.json"`,
+      'cat /etc/starfish-release > "$B/firmware"',
+      'touch "$B/enabled"',
+      'rm -rf "$B/qml.prev"',
+    ]);
+    if (swap.code !== 0) throw new Error(`Could not mount the theme: ${swap.stderr.trim() || `exit ${swap.code}`}`);
+    await uploadTextAtomic(conn, sftp, buildThemeInitScript(), REMOTE_THEME_INIT_SCRIPT_PATH, '755');
+    log.push(`Mounted ${theme.name} over the launcher and installed ${REMOTE_THEME_INIT_SCRIPT_PATH}`);
+
+    const cold = await runScript(conn, [...THEME_SHELL_VARS, ...COLD_START_HOME_LINES]);
+    const png = cold.code === 0 ? await showHomeAndCapture(conn) : null;
+    if (!png) {
+      await restoreStockLauncher(conn);
+      await runScript(conn, [SHOW_HOME]);
+      throw new Error(`The Home bar did not render with ${theme.name}, so LG Injector restored the stock launcher.`);
+    }
+    log.push('Cold-started the Home bar with the theme and saved a new launcher snapshot');
+    return { ok: true, active, log, screenshot: await toPreviewDataUrl(png) };
+  } finally {
+    closeQuietly(conn);
+  }
+}
+
+export async function restoreHomeTheme(tvConfig, password = '') {
+  let conn;
+  try {
+    conn = await connectSsh(tvConfig, password);
+    const res = await restoreStockLauncher(conn);
+    if (res.code !== 0) throw new Error(`Restore failed: ${res.stderr.trim() || `exit ${res.code}`}`);
+    await runScript(conn, [SHOW_HOME]);
+    return { ok: true, log: ['Unmounted the theme and cold-started the stock Home launcher'] };
+  } finally {
+    closeQuietly(conn);
+  }
+}

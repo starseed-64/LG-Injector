@@ -21,6 +21,7 @@ import {
   sanitizeFilename,
 } from './images.mjs';
 import { listLocalApps, resolveAppPackage, sanitizeAppFilename } from './apps.mjs';
+import { applyThemePatches, findTheme, importThemeZip, listThemes, patchedFileList } from './themes.mjs';
 import * as defaultTvClient from './tv-client.mjs';
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -175,6 +176,7 @@ export function createServer({
   const wallpapersDir = path.join(rootDir, 'Wallpapers');
   const cacheRoot = path.join(rootDir, '.cache');
   const appsDir = path.join(rootDir, 'Apps');
+  const themesDir = path.join(rootDir, 'Themes');
   let sessionPassword = '';
 
   function buildConfigResponse(cfg) {
@@ -485,6 +487,66 @@ export function createServer({
       const body = await readJsonBody(req);
       const cfg = await loadConfig(rootDir);
       return sendJson(res, 200, await tvClient.launchApp(cfg.tv, sessionPassword, body.id));
+    }
+
+    if (pathname === '/api/themes' && method === 'GET') {
+      return sendJson(res, 200, { ok: true, themes: await listThemes(themesDir), themesDir });
+    }
+
+    if (pathname === '/api/themes/import' && method === 'POST') {
+      const bytes = await readRequestBody(req, MAX_UPLOAD_BYTES);
+      if (bytes.length === 0) {
+        const err = new Error('Uploaded file is empty.');
+        err.statusCode = 400;
+        throw err;
+      }
+      await fs.mkdir(themesDir, { recursive: true });
+      const imported = await importThemeZip(bytes, themesDir);
+      return sendJson(res, 201, { ok: true, imported, themes: await listThemes(themesDir) });
+    }
+
+    const themePreviewMatch = pathname.match(/^\/api\/themes\/([a-z0-9-]+)\/preview$/);
+    if (themePreviewMatch && method === 'GET') {
+      const { previewPath } = await findTheme(themesDir, themePreviewMatch[1]);
+      if (!previewPath) {
+        const err = new Error('This theme has no preview image.');
+        err.statusCode = 404;
+        throw err;
+      }
+      return sendImageFile(res, previewPath);
+    }
+
+    if (pathname === '/api/tv/theme' && method === 'GET') {
+      const cfg = await loadConfig(rootDir);
+      return sendJson(res, 200, await tvClient.getHomeThemeStatus(cfg.tv, sessionPassword));
+    }
+
+    if (pathname === '/api/tv/theme/apply' && method === 'POST') {
+      const body = await readJsonBody(req);
+      if (typeof body.password === 'string' && body.password !== '') sessionPassword = body.password;
+      const { theme } = await findTheme(themesDir, body.id);
+      const cfg = await loadConfig(rootDir);
+      const result = await tvClient.applyHomeTheme(cfg.tv, sessionPassword, theme, {
+        patchedFiles: patchedFileList(theme),
+        applyPatches: (sources) => applyThemePatches(sources, theme),
+      });
+      return sendJson(res, 200, result);
+    }
+
+    if (pathname === '/api/tv/theme/restore' && method === 'POST') {
+      const body = await readJsonBody(req);
+      if (typeof body.password === 'string' && body.password !== '') sessionPassword = body.password;
+      const cfg = await loadConfig(rootDir);
+      return sendJson(res, 200, await tvClient.restoreHomeTheme(cfg.tv, sessionPassword));
+    }
+
+    if (pathname === '/api/tv/screenshot' && method === 'GET') {
+      const cfg = await loadConfig(rootDir);
+      const methodParam = url.searchParams.get('layer') === 'ui' ? 'GRAPHIC' : 'DISPLAY';
+      const png = await tvClient.captureTvScreen(cfg.tv, sessionPassword, methodParam);
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' });
+      res.end(png);
+      return;
     }
 
     if (pathname === '/api/tv/status' && method === 'GET') {

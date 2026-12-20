@@ -5,7 +5,7 @@
 <br>
 
 <p align="center">
-  <strong>Wallpaper Manager, non-destructive Gallery-injector and Custom-App Installer<br>for rooted LG webOS TVs.</strong>
+  <strong>Wallpaper Manager, non-destructive Gallery-injector, Home Theme installer and Custom-App Installer<br>for rooted LG webOS TVs.</strong>
 </p>
 
 <br>
@@ -104,6 +104,35 @@ Click **Apps** in the top bar.
 A working example lives in `Apps/hello-lg-injector/`. App ids must be lowercase (`com.yourname.app`) and versions look like `1.0.0`.
 
 Apps are installed under `/media/developer/apps`. Nothing in the system partitions is changed.
+
+<br>
+
+---
+
+<br>
+
+## Home Themes
+
+<p align="center">
+  <a href="https://github.com/starseed-64/LG-Themes"><img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/docs/logo-banner.svg" alt="LG Themes" width="300"></a>
+</p>
+
+LG Injector can restyle the TV's Home bar with themes from [**LG Themes**](https://github.com/starseed-64/LG-Themes): new colours, or completely new layouts such as a Netflix-style side rail or a floating glass dock.
+
+1. Download `LG-Themes-vX.Y.Z.zip` from the [LG Themes releases](https://github.com/starseed-64/LG-Themes/releases/latest).
+2. Click **Themes** in the top bar, then **Import theme pack (.zip)**.
+3. Click **Apply to TV** on a theme. The Home bar restarts once (about 15 to 30 seconds) and LG Injector shows a screenshot taken from the TV.
+4. **Restore stock Home** brings LG's original Home bar back.
+
+How it works:
+
+- LG Injector copies the launcher's QML from `/usr/palm/applications/com.webos.app.home/qml`, applies the theme's patches to the copy and bind-mounts it over the original. Stock files are never changed.
+- Every patch must match your TV's files exactly. If a firmware update moved LG's code, the theme is refused instead of half-applied.
+- webOS restores the Home bar from a saved snapshot (CRIU), so LG Injector discards that snapshot and cold-starts Home once. webOS then saves a new snapshot that already contains the theme.
+- If the Home bar does not render after applying, LG Injector restores the stock launcher automatically.
+- `/var/lib/webosbrew/init.d/31-lginjector-theme` re-mounts the theme after a reboot. It switches itself off after a firmware update.
+
+You can also unzip theme packs into the local `Themes/` folder yourself.
 
 <br>
 

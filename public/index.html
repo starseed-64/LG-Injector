@@ -21,7 +21,7 @@
         </div>
         <div class="brand-copy">
           <h1 class="brand-title">LG Injector</h1>
-          <p class="brand-subtitle">Wallpapers &amp; custom apps for rooted LG webOS TVs</p>
+          <p class="brand-subtitle">Wallpapers, themes &amp; custom apps for rooted LG webOS TVs</p>
         </div>
       </div>
 
@@ -46,6 +46,16 @@
             <path d="M14 11v6M11 14h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <span>Apps</span>
+        </button>
+
+        <button type="button" id="openThemesBtn" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 2.75a7.25 7.25 0 0 0 0 14.5c1.1 0 1.75-.7 1.75-1.55 0-.45-.2-.8-.45-1.1-.25-.3-.42-.62-.42-1.05 0-.9.72-1.55 1.62-1.55h1.6a3.15 3.15 0 0 0 3.15-3.15C17.25 5.6 14 2.75 10 2.75Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="6.4" cy="9.6" r="1.1" fill="currentColor"/>
+            <circle cx="8.6" cy="6.3" r="1.1" fill="currentColor"/>
+            <circle cx="12.6" cy="6.4" r="1.1" fill="currentColor"/>
+          </svg>
+          <span>Themes</span>
         </button>
 
         <button type="button" id="openSettingsBtn" class="btn btn-secondary">
@@ -352,9 +362,48 @@
     </div>
   </aside>
 
+  <div id="themesBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="themesDrawer" class="drawer drawer-wide" role="dialog" aria-modal="true" aria-labelledby="themesTitle" hidden>
+    <div class="drawer-header">
+      <div>
+        <h2 id="themesTitle" class="drawer-title">Home Themes</h2>
+        <p class="drawer-subtitle">Restyle the TV's Home bar with <a href="https://github.com/starseed-64/LG-Themes" target="_blank" rel="noopener">LG Themes</a> packs</p>
+      </div>
+      <button type="button" id="closeThemesBtn" class="icon-btn" aria-label="Close Themes">
+        <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="settings-form">
+        <div class="field">
+          <span class="section-label">On the TV</span>
+          <div id="themeStatus" class="theme-status"><span class="helper-text">Checking…</span></div>
+          <div class="theme-toolbar">
+            <button type="button" id="themeRestoreBtn" class="btn btn-outline">Restore stock Home</button>
+            <button type="button" id="themeCaptureBtn" class="btn btn-ghost">Capture TV screen</button>
+          </div>
+          <img id="themeShot" class="theme-shot" alt="Latest TV capture" hidden>
+        </div>
+        <div class="field">
+          <span class="section-label">Theme library</span>
+          <p class="helper-text">Import the <code>LG-Themes-vX.Y.Z.zip</code> from the <a href="https://github.com/starseed-64/LG-Themes/releases/latest" target="_blank" rel="noopener">LG Themes releases</a>, or unzip it into <code id="themesDirDisplay" class="meta-path">Themes/</code>.</p>
+          <div class="theme-toolbar">
+            <button type="button" id="themesImportBtn" class="btn btn-secondary">Import theme pack (.zip)</button>
+            <button type="button" id="themesRefreshBtn" class="btn btn-ghost">Refresh</button>
+            <input type="file" id="themesFileInput" accept=".zip,application/zip" hidden>
+          </div>
+          <div id="themeGrid" class="theme-grid"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
   <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
   <script defer src="/app.js"></script>
   <script defer src="/apps.js"></script>
+  <script defer src="/themes.js"></script>
 </body>
 </html>

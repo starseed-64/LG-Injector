@@ -7,3 +7,7 @@ Thumbs.db
 # Personal wallpapers stay local
 Wallpapers/*
 !Wallpapers/.gitkeep
+
+# Imported theme packs stay local
+Themes/*
+!Themes/.gitkeep
