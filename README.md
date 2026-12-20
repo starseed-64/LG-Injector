@@ -5,7 +5,7 @@
 <br>
 
 <p align="center">
-  <strong>Non-Destructive Injector for Home Screen Themes, Custom-Apps and Screensavers for rooted LG webOS TVs.</strong>
+  <strong>Non-Destructive Injector for UI Themes, Custom-Apps and Screensavers for rooted LG webOS TVs.</strong>
 </p>
 
 <br>
