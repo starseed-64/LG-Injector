@@ -22,28 +22,33 @@
 
 ## Features
 
-| | |
-| --- | --- |
-| 🖼️ **Wallpapers** | Put your own photos into the TV's Gallery app. They are converted to 4K automatically. |
-| 🎨 **Home bar themes** | Restyle the Home bar with themes from [**LG Themes**](https://github.com/starseed-64/LG-Themes), with a live preview before you apply. |
-| 🧹 **Clean-up options** | Hide app names (icons are centred), hide the preview row above the bar, and hide the recent apps slot. Works with every theme and the stock look. |
-| 🔁 **Custom app icons** | Don't like an app's icon (for example SmartTube)? Upload your own and it replaces the icon on the Home bar. |
-| 📦 **Your own apps** | Install your own webOS apps or `.ipk` files, then launch or remove them. |
-| ↩️ **Always reversible** | Nothing on the TV's system partition is changed. One click brings back the stock wallpapers, Home bar or icons. |
+<table>
+<tr><td>🖼️&nbsp;<b>Wallpapers</b></td><td>Put your own photos into the TV's Gallery app. They are converted to 4K automatically.</td></tr>
+<tr><td>🎨&nbsp;<b>UI&nbsp;Themes</b></td><td>Restyle the Home bar with themes from <a href="https://github.com/starseed-64/LG-Themes"><b>LG Themes</b></a>, with a live preview before you apply.</td></tr>
+<tr><td>🧹&nbsp;<b>Clean-Up&nbsp;Options</b></td><td>Hide app names (icons are centred), hide the preview row above the bar, and hide the recent apps slot. Works with every theme and the stock look.</td></tr>
+<tr><td>🔁&nbsp;<b>Custom&nbsp;App&nbsp;Icons</b></td><td>Don't like an app's icon (for example SmartTube)? Upload your own and it replaces the icon on the Home bar.</td></tr>
+<tr><td>📦&nbsp;<b>Your&nbsp;Own&nbsp;Apps</b></td><td>Install your own webOS apps or <code>.ipk</code> files, then launch or remove them.</td></tr>
+<tr><td>↩️&nbsp;<b>Always&nbsp;Reversible</b></td><td>Nothing on the TV's system partition is changed. One click brings back the stock wallpapers, Home bar or icons.</td></tr>
+</table>
 
 <br>
 
-## Home bar themes
+## UI Themes
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/glass-dock-hideAppNames+hideSubmenu+hideRecent.jpg" alt="Glass Dock theme" width="900">
 </p>
 
-| Glass Dock | Side Rail |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/glass-dock-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> | <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/side-rail-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> |
-| **Neon City** | **OLED Noir** |
-| <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/neon-city-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> | <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/oled-noir-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> |
+<table>
+<tr>
+<td align="center" width="50%"><b>Glass Dock</b><br><img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/glass-dock-hideAppNames+hideSubmenu+hideRecent.jpg" alt="Glass Dock" width="430"></td>
+<td align="center" width="50%"><b>Side Rail</b><br><img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/side-rail-hideAppNames+hideSubmenu+hideRecent.jpg" alt="Side Rail" width="430"></td>
+</tr>
+<tr>
+<td align="center" width="50%"><b>Neon City</b><br><img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/neon-city-hideAppNames+hideSubmenu+hideRecent.jpg" alt="Neon City" width="430"></td>
+<td align="center" width="50%"><b>OLED Noir</b><br><img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/oled-noir-hideAppNames+hideSubmenu+hideRecent.jpg" alt="OLED Noir" width="430"></td>
+</tr>
+</table>
 
 <sub>Real screenshots from an LG OLED55C97LA (webOS 4.5) with app names, preview row and recent apps slot hidden. The themes are free: get them from <a href="https://github.com/starseed-64/LG-Themes/releases/latest">LG Themes releases</a>.</sub>
 
@@ -72,7 +77,7 @@
 
 <br>
 
-## Wallpapers, step by step
+## Wallpapers, Step by Step
 
 1. Drop photos into the `Wallpapers/` folder or upload them in the web app.
 2. Turn the ones you want on, drag to reorder, and pick **cover** (fill the screen) or **contain** (show the whole photo).
@@ -83,7 +88,7 @@
 
 <br>
 
-## Themes, step by step
+## UI Themes, Step by Step
 
 1. Click **Themes** in the top bar.
 2. Click **Download themes** (it opens the [LG Themes releases](https://github.com/starseed-64/LG-Themes/releases/latest)) and download a **Theme Pack** (all themes) or a single theme `.zip`. Do not unzip it.
@@ -100,7 +105,7 @@
 
 <br>
 
-## Custom app icons, step by step
+## Custom App Icons, Step by Step
 
 1. Click **Apps** in the top bar and scroll to **App icons**.
 2. Find the app (for example SmartTube) and click **Change icon**.
@@ -110,7 +115,7 @@
 
 <br>
 
-## Your own apps
+## Your Own Apps
 
 1. Put an app folder (with `appinfo.json`) or a `.ipk` into the `Apps/` folder, or upload a `.ipk` in the **Apps** panel.
 2. Click **Install**. LG Injector packages and installs it, and it appears on the Home bar.
@@ -123,7 +128,7 @@
 
 <br>
 
-## How it stays safe
+## How It Stays Safe
 
 - **No system files are changed.** Wallpapers, themes and icons are laid over the originals with bind mounts that vanish when removed.
 - **Themes are checked first.** Every patch must match your TV's launcher exactly, otherwise the theme is refused instead of half-applied. If the Home bar does not draw afterwards, LG Injector restores the stock launcher on its own.
@@ -132,7 +137,7 @@
 
 <br>
 
-## Running tests
+## Running Tests
 
 ```bash
 npm test
