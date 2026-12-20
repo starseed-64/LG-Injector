@@ -69,7 +69,7 @@ describe('custom app packaging', () => {
     assert.equal(list.length, 2);
     assert.ok(list.every((a) => a.valid && a.id === 'com.starseed.hello-lg-injector'));
     const resolved = await resolveAppPackage(apps, 'copy.ipk', path.join(root, 'cache'));
-    assert.equal(resolved.version, '1.0.0');
+    assert.equal(resolved.version, '1.0.1');
     await assert.rejects(() => resolveAppPackage(apps, '../etc/passwd', root));
   });
 });
