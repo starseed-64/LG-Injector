@@ -1359,7 +1359,13 @@ export async function applyHomeTheme(tvConfig, password, theme, { applyPatches, 
       await uploadTextAtomic(conn, sftp, content, remote);
     }
 
-    const active = { id: theme.id, name: theme.name, version: theme.version, appliedAt: new Date().toISOString() };
+    const active = {
+      id: theme.id,
+      name: theme.name,
+      version: theme.version,
+      options: theme.options || {},
+      appliedAt: new Date().toISOString(),
+    };
     const swap = await runScript(conn, [
       ...THEME_SHELL_VARS,
       ...UNMOUNT_HOME_LINES,
@@ -1398,6 +1404,216 @@ export async function restoreHomeTheme(tvConfig, password = '') {
     if (res.code !== 0) throw new Error(`Restore failed: ${res.stderr.trim() || `exit ${res.code}`}`);
     await runScript(conn, [SHOW_HOME]);
     return { ok: true, log: ['Unmounted the theme and cold-started the stock Home launcher'] };
+  } finally {
+    closeQuietly(conn);
+  }
+}
+
+// ---- custom app icons ---------------------------------------------------------
+//
+// A custom icon is bind-mounted over every icon file an app declares (Home draws mediumLargeIcon, then
+// largeIcon, then icon), so nothing of the app itself is modified. The mounts are listed in a file that an
+// init.d script replays after each boot. Home keeps decoded icons in its snapshot, hence the cold start.
+
+export const REMOTE_ICONS_DIR = `${REMOTE_BASE_DIR}/icons`;
+export const REMOTE_ICON_MOUNTS_FILE = `${REMOTE_ICONS_DIR}/mounts`;
+export const REMOTE_ICONS_INIT_SCRIPT_PATH = '/var/lib/webosbrew/init.d/32-lginjector-icons';
+const SAFE_TV_PATH = /^\/[A-Za-z0-9._/+-]+$/;
+
+export function buildIconsInitScript() {
+  return [
+    '#!/bin/sh',
+    `F=${shellQuote(REMOTE_ICON_MOUNTS_FILE)}`,
+    '[ -f "$F" ] || exit 0',
+    '(',
+    '  i=0',
+    '  while [ "$i" -lt 90 ]; do',
+    '    pending=0',
+    '    while read -r id src dst; do',
+    '      [ -n "$dst" ] || continue',
+    '      grep -q " $dst " /proc/mounts && continue',
+    '      if [ -f "$src" ] && [ -f "$dst" ]; then mount --bind "$src" "$dst"; else pending=1; fi',
+    '    done < "$F"',
+    '    [ "$pending" = 0 ] && break',
+    '    sleep 2; i=$((i + 2))',
+    '  done',
+    ') >/dev/null 2>&1 &',
+    'exit 0',
+    '',
+  ].join('\n');
+}
+
+export function parseIconMounts(text) {
+  return String(text || '')
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/))
+    .filter((parts) => parts.length === 3 && parts.every(Boolean))
+    .map(([appId, src, dst]) => ({ appId, src, dst }));
+}
+
+function cleanIconPath(value) {
+  if (typeof value !== 'string' || !value) return '';
+  const p = value.replace(/^file:\/\//, '');
+  return SAFE_TV_PATH.test(p) && !p.includes('..') ? p : '';
+}
+
+// Binary-safe multi-file read over one SSH exec: each file is prefixed with "@@F <size>\n".
+async function readRemoteFiles(conn, paths) {
+  if (paths.length === 0) return new Map();
+  const script = paths
+    .map((p) => `f=${shellQuote(p)}; if [ -f "$f" ]; then printf '@@F %s\\n' "$(wc -c < "$f")"; cat "$f"; else printf '@@F -1\\n'; fi`)
+    .join('\n');
+  const res = await execSshBuffer(conn, `sh -c ${shellQuote(script)}`);
+  const out = new Map();
+  let pos = 0;
+  for (const p of paths) {
+    const nl = res.stdout.indexOf(0x0a, pos);
+    if (nl === -1 || res.stdout.toString('latin1', pos, pos + 4) !== '@@F ') break;
+    const size = parseInt(res.stdout.toString('latin1', pos + 4, nl).trim(), 10);
+    pos = nl + 1;
+    if (size >= 0) {
+      out.set(p, res.stdout.subarray(pos, pos + size));
+      pos += size;
+    }
+  }
+  return out;
+}
+
+async function readLaunchPoints(conn) {
+  const res = await execSsh(conn, `luna-send -n 1 luna://com.webos.service.applicationmanager/listLaunchPoints '{}'`);
+  let data;
+  try {
+    data = JSON.parse(res.stdout);
+  } catch {
+    throw new Error(`Could not list the TV's apps: ${res.stdout.trim().slice(0, 200) || res.stderr.trim()}`);
+  }
+  if (!data.returnValue) throw new Error(`Could not list the TV's apps: ${data.errorText || 'unknown error'}`);
+  return (data.launchPoints || [])
+    .map((lp) => {
+      const iconPaths = [...new Set([lp.mediumLargeIcon, lp.largeIcon, lp.icon].map(cleanIconPath).filter(Boolean))];
+      return { appId: lp.id, launchPointId: lp.launchPointId, title: lp.title || lp.id, iconPaths };
+    })
+    .filter((lp) => lp.appId && APP_ID_RE.test(lp.appId) && lp.iconPaths.length > 0);
+}
+
+async function readIconMounts(conn) {
+  const res = await execSsh(conn, `cat ${shellQuote(REMOTE_ICON_MOUNTS_FILE)} 2>/dev/null`);
+  return parseIconMounts(res.stdout);
+}
+
+async function toThumbnail(bytes) {
+  const { default: sharp } = await import('sharp');
+  const png = await sharp(bytes).resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  return `data:image/png;base64,${png.toString('base64')}`;
+}
+
+export async function listAppIcons(tvConfig, password = '') {
+  let conn;
+  try {
+    conn = await connectSsh(tvConfig, password);
+    const launchPoints = await readLaunchPoints(conn);
+    const custom = new Set((await readIconMounts(conn)).map((m) => m.appId));
+    const files = await readRemoteFiles(conn, launchPoints.map((lp) => lp.iconPaths[0]));
+    const apps = [];
+    const seen = new Set();
+    for (const lp of launchPoints) {
+      if (seen.has(lp.appId)) continue;
+      seen.add(lp.appId);
+      const bytes = files.get(lp.iconPaths[0]);
+      apps.push({
+        id: lp.appId,
+        title: lp.title,
+        custom: custom.has(lp.appId),
+        icon: bytes ? await toThumbnail(bytes).catch(() => '') : '',
+      });
+    }
+    return { ok: true, apps: apps.sort((a, b) => a.title.localeCompare(b.title)) };
+  } finally {
+    closeQuietly(conn);
+  }
+}
+
+async function remountIcons(conn, sftp, mounts, changedDsts) {
+  const lines = [
+    `F=${shellQuote(REMOTE_ICON_MOUNTS_FILE)}`,
+    ...changedDsts.map((dst) => `while grep -q ${shellQuote(` ${dst} `)} /proc/mounts; do umount ${shellQuote(dst)} 2>/dev/null || umount -l ${shellQuote(dst)} || break; done`),
+    ...mounts
+      .filter((m) => changedDsts.includes(m.dst))
+      .map((m) => `mount --bind ${shellQuote(m.src)} ${shellQuote(m.dst)} || { echo "could not mount over ${m.dst}" >&2; exit 4; }`),
+  ];
+  const res = await runScript(conn, lines);
+  if (res.code !== 0) throw new Error(`Could not swap the icon: ${res.stderr.trim() || `exit ${res.code}`}`);
+  await uploadTextAtomic(conn, sftp, mounts.map((m) => `${m.appId} ${m.src} ${m.dst}`).join('\n') + '\n', REMOTE_ICON_MOUNTS_FILE, '644');
+  await uploadTextAtomic(conn, sftp, buildIconsInitScript(), REMOTE_ICONS_INIT_SCRIPT_PATH, '755');
+}
+
+async function coldStartHome(conn) {
+  const res = await runScript(conn, [...THEME_SHELL_VARS, ...COLD_START_HOME_LINES]);
+  await runScript(conn, [SHOW_HOME]).catch(() => {});
+  if (res.code !== 0) throw new Error('The icon was changed, but the Home bar did not restart. Restart the TV to see it.');
+}
+
+async function openSftpQuietly(conn) {
+  try {
+    return await openSftp(conn);
+  } catch {
+    return null;
+  }
+}
+
+export async function setAppIcon(tvConfig, password, appId, imageBytes) {
+  assertAppId(appId);
+  const { default: sharp } = await import('sharp');
+  await sharp(imageBytes).metadata().catch(() => {
+    throw new Error('That file is not an image LG Injector can read (use PNG, JPG or WebP).');
+  });
+  let conn;
+  try {
+    conn = await connectSsh(tvConfig, password);
+    const lps = (await readLaunchPoints(conn)).filter((lp) => lp.appId === appId);
+    if (lps.length === 0) throw new Error(`${appId} is not installed on the TV.`);
+    const dsts = [...new Set(lps.flatMap((lp) => lp.iconPaths))];
+    const originals = await readRemoteFiles(conn, dsts);
+    const dir = `${REMOTE_ICONS_DIR}/${appId}`;
+    const mk = await execSsh(conn, `mkdir -p ${shellQuote(dir)}`);
+    if (mk.code !== 0) throw new Error(`Cannot create ${dir}: ${mk.stderr.trim()}`);
+
+    const fresh = [];
+    for (const [i, dst] of dsts.entries()) {
+      const meta = originals.get(dst) ? await sharp(originals.get(dst)).metadata().catch(() => ({})) : {};
+      const width = meta.width || 256;
+      const height = meta.height || width;
+      const png = await sharp(imageBytes)
+        .resize(width, height, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .png()
+        .toBuffer();
+      const src = `${dir}/${i}.png`;
+      const up = await execSsh(conn, `cat > ${shellQuote(`${src}.tmp`)} && mv -f ${shellQuote(`${src}.tmp`)} ${shellQuote(src)}`, png);
+      if (up.code !== 0) throw new Error(`Could not upload the icon: ${up.stderr.trim()}`);
+      fresh.push({ appId, src, dst });
+    }
+
+    const mounts = [...(await readIconMounts(conn)).filter((m) => m.appId !== appId && !dsts.includes(m.dst)), ...fresh];
+    await remountIcons(conn, await openSftpQuietly(conn), mounts, dsts);
+    await coldStartHome(conn);
+    return { ok: true, id: appId, files: dsts.length };
+  } finally {
+    closeQuietly(conn);
+  }
+}
+
+export async function resetAppIcon(tvConfig, password, appId) {
+  assertAppId(appId);
+  let conn;
+  try {
+    conn = await connectSsh(tvConfig, password);
+    const all = await readIconMounts(conn);
+    const dsts = all.filter((m) => m.appId === appId).map((m) => m.dst);
+    if (dsts.length === 0) return { ok: true, id: appId, files: 0 };
+    await remountIcons(conn, await openSftpQuietly(conn), all.filter((m) => m.appId !== appId), dsts);
+    await execSsh(conn, `rm -rf ${shellQuote(`${REMOTE_ICONS_DIR}/${appId}`)}`);
+    await coldStartHome(conn);
+    return { ok: true, id: appId, files: dsts.length };
   } finally {
     closeQuietly(conn);
   }

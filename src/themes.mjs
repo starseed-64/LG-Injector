@@ -52,14 +52,121 @@ function countOccurrences(haystack, needle) {
   }
 }
 
+const APP_TILE = 'Containers/Main/AppTile.qml';
+const UNIFIED_APP_TILE = 'Containers/Main/UnifiedAppTile.qml';
+const RELATED_LIST = 'Containers/Sub/RelatedList.qml';
+const LAUNCH_POINT = 'Containers/Main/LaunchPoint.qml';
+const MAIN_RIBBON = 'Containers/Main/MainRibbon.qml';
+const GLOBAL_STYLE = 'AppInitializer/GlobalStyle.qml';
+const POP_OUT_OFFSET = '                anchors.verticalCenterOffset: -style.popUp.height\n';
+const RIBBON_DELEGATE_WIDTH = '                dynamicWidth: objData ? style.tile.getTileWidth(objData.tileType) : 0\n';
+const STOCK_TITLE_VISIBLE = '        visible: root.anchors.verticalCenterOffset === -style.popUp.height\n';
+
+// Options are applied on top of whatever theme is chosen (or the stock launcher). Patches marked `all`
+// replace every occurrence and may match nothing, because themes rewrite the same titles differently.
+export const THEME_OPTIONS = {
+  hideAppNames: {
+    label: 'Hide app names',
+    patches: [
+      { file: APP_TILE, find: STOCK_TITLE_VISIBLE, replace: '        visible: false\n', all: true },
+      { file: UNIFIED_APP_TILE, find: STOCK_TITLE_VISIBLE, replace: '        visible: false\n', all: true },
+      { file: APP_TILE, find: 'text: root.onScreen ? (entry.title || "") : ""', replace: 'text: ""', all: true },
+      // Straight-tile layouts (Glass Dock, Side Rail) lift the focused icon to make room for its name;
+      // without names it stays centred. Slanted bars keep LG's pop-up, which moves the whole tile.
+      {
+        file: LAUNCH_POINT,
+        find: POP_OUT_OFFSET,
+        replace: '                anchors.verticalCenterOffset: style.tile.angle === 0 ? 0 : -style.popUp.height\n',
+        all: true,
+      },
+    ],
+  },
+  // A disabled, invisible preview row is skipped by KeyNavigation, and every path into the "sub" state
+  // checks sub.display first, so the remote can never land on the hidden row.
+  hideSubmenu: {
+    label: 'Hide the preview row',
+    patches: [
+      {
+        file: RELATED_LIST,
+        find: '    property bool display: root.state === "show"\n',
+        replace: '    property bool display: false\n    visible: false\n',
+        count: 1,
+      },
+    ],
+  },
+  // The recent slot stays in the model (LG's code addresses apps by index) but takes no space,
+  // and Left/Right between the system icons and the first app jump over it.
+  hideRecent: {
+    label: 'Hide the recent apps slot',
+    patches: [
+      {
+        file: GLOBAL_STYLE,
+        find: '            case "recent":\n                return normalWidth;\n',
+        replace: '            case "recent":\n                return 0;\n',
+        count: 1,
+      },
+      {
+        file: MAIN_RIBBON,
+        find: RIBBON_DELEGATE_WIDTH,
+        replace: `${RIBBON_DELEGATE_WIDTH}                visible: !(objData && objData.isRecentTile)\n`,
+        count: 1,
+      },
+      { file: MAIN_RIBBON, find: '                        if(index === 0) {\n', replace: '                        if(index <= 1) {\n', count: 1 },
+      {
+        file: MAIN_RIBBON,
+        find: '                            mainList.currentIndex = 0;\n                            mainList.currentItem.forceActiveFocus();\n',
+        replace: '                            mainList.currentIndex = 1;\n                            mainList.currentItem.forceActiveFocus();\n',
+        count: 1,
+      },
+      {
+        file: MAIN_RIBBON,
+        find: '                mainList.positionViewAtBeginning();\n                mainList.currentIndex = 0;\n',
+        replace: '                mainList.positionViewAtBeginning();\n                mainList.currentIndex = 1;\n',
+        count: 1,
+      },
+    ],
+  },
+};
+
+export function normalizeThemeOptions(input) {
+  const out = {};
+  for (const key of Object.keys(THEME_OPTIONS)) out[key] = Boolean(input?.[key]);
+  return out;
+}
+
+export function optionKey(options) {
+  return Object.keys(THEME_OPTIONS).filter((k) => options?.[k]).join('+');
+}
+
+// Accepts "a+b" (what the web UI sends) as well as "a,b".
+export function optionKeyFromQuery(value) {
+  return optionKey(Object.fromEntries(String(value || '').split(/[\s,+]+/).map((k) => [k, true])));
+}
+
+export const STOCK_THEME = { id: 'stock', name: 'LG Stock', version: '-', patches: [] };
+
+// The theme as it is actually applied: its own patches followed by the selected option patches.
+export function withThemeOptions(theme, options) {
+  const opts = normalizeThemeOptions(options);
+  const extra = Object.keys(THEME_OPTIONS).filter((k) => opts[k]).flatMap((k) => THEME_OPTIONS[k].patches);
+  return { ...theme, options: opts, patches: [...theme.patches, ...extra] };
+}
+
 // Patches apply in order against the TV's own stock files; every anchor must match exactly `count` times
 // so a firmware update that moves LG's code fails loudly instead of producing a half-themed launcher.
 export function applyThemePatches(sources, theme) {
   const out = new Map(sources);
   theme.patches.forEach((p, i) => {
     const text = out.get(p.file);
-    if (text === undefined) throw themeError(`Patch #${i + 1}: ${p.file} does not exist on this TV.`, 409);
+    if (text === undefined) {
+      if (p.all) return;
+      throw themeError(`Patch #${i + 1}: ${p.file} does not exist on this TV.`, 409);
+    }
     const found = countOccurrences(text, p.find);
+    if (p.all) {
+      out.set(p.file, text.split(p.find).join(p.replace));
+      return;
+    }
     if (found !== p.count) {
       throw themeError(
         `Patch #${i + 1} expected ${p.count} match(es) in ${p.file} but found ${found}. ` +
@@ -82,10 +189,20 @@ export async function loadThemeFolder(folder) {
     throw themeError(`${path.basename(folder)}/theme.json is not valid JSON: ${err.message}`);
   }
   validateTheme(theme);
-  const previewName = typeof theme.preview === 'string' ? path.basename(theme.preview) : '';
-  const previewPath = previewName ? path.join(folder, previewName) : '';
-  const hasPreview = previewPath ? await fs.access(previewPath).then(() => true, () => false) : false;
-  return { theme, folder, previewPath: hasPreview ? previewPath : '' };
+  const existing = async (name) => {
+    const base = typeof name === 'string' ? path.basename(name) : '';
+    if (!base) return '';
+    const full = path.join(folder, base);
+    return (await fs.access(full).then(() => true, () => false)) ? full : '';
+  };
+  const previewPath = await existing(theme.preview);
+  // Optional real captures with options applied, keyed like "hideAppNames+hideSubmenu".
+  const optionPreviews = {};
+  for (const [key, name] of Object.entries(theme.previews || {})) {
+    const full = await existing(name);
+    if (full) optionPreviews[key] = full;
+  }
+  return { theme, folder, previewPath, optionPreviews };
 }
 
 export async function listThemes(themesDir) {
@@ -95,7 +212,7 @@ export async function listThemes(themesDir) {
     if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
     const folder = path.join(themesDir, entry.name);
     try {
-      const { theme, previewPath } = await loadThemeFolder(folder);
+      const { theme, previewPath, optionPreviews } = await loadThemeFolder(folder);
       themes.push({
         id: theme.id,
         name: theme.name,
@@ -105,6 +222,7 @@ export async function listThemes(themesDir) {
         testedOn: theme.testedOn || [],
         folder: entry.name,
         hasPreview: Boolean(previewPath),
+        optionPreviews: Object.keys(optionPreviews),
       });
     } catch (err) {
       if (err.code === 'ENOENT') continue;

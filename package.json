@@ -1,6 +1,6 @@
 {
   "name": "lg-injector",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Cross-platform wallpaper manager, non-destructive gallery injector, custom app installer and Home theme installer for rooted LG webOS TVs",
   "private": true,
   "type": "module",

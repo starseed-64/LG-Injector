@@ -4,7 +4,17 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { applyThemePatches, crc32, importThemeZip, listThemes, readZip, validateTheme } from '../src/themes.mjs';
+import {
+  applyThemePatches,
+  crc32,
+  importThemeZip,
+  listThemes,
+  optionKeyFromQuery,
+  patchedFileList,
+  readZip,
+  validateTheme,
+  withThemeOptions,
+} from '../src/themes.mjs';
 
 const baseTheme = () => ({
   format: 1,
@@ -78,6 +88,51 @@ test('applyThemePatches refuses firmware whose anchors moved', () => {
   assert.throws(() => applyThemePatches(sources, baseTheme()), (err) => err.statusCode === 409 && /expected 2 match\(es\).*found 1/.test(err.message));
 });
 
+test('theme options hide titles wherever a theme put them and hide the preview row', () => {
+  const tileTitle = '        visible: root.anchors.verticalCenterOffset === -style.popUp.height\n';
+  const sources = new Map([
+    ['AppInitializer/GlobalStyle.qml', 'focused: "#cf0652"\nfocusColor: "#cf0652"\n'],
+    ['Containers/Main/AppTile.qml', `ScrollText {\n${tileTitle}}\nText { text: root.onScreen ? (entry.title || "") : "" }\n`],
+    ['Containers/Sub/RelatedList.qml', '    property bool display: root.state === "show"\n'],
+  ]);
+  const theme = withThemeOptions(baseTheme(), { hideAppNames: true, hideSubmenu: true, bogus: true });
+  assert.deepEqual(theme.options, { hideAppNames: true, hideSubmenu: true, hideRecent: false });
+  assert.ok(patchedFileList(theme).includes('Containers/Main/UnifiedAppTile.qml'));
+  const out = applyThemePatches(sources, theme);
+  assert.equal(out.get('Containers/Main/AppTile.qml'), 'ScrollText {\n        visible: false\n}\nText { text: "" }\n');
+  assert.equal(out.get('Containers/Sub/RelatedList.qml'), '    property bool display: false\n    visible: false\n');
+  assert.equal(out.has('Containers/Main/UnifiedAppTile.qml'), false);
+});
+
+test('hiding the recent slot collapses it and moves Left/Right focus past it', () => {
+  const ribbon = [
+    '                dynamicWidth: objData ? style.tile.getTileWidth(objData.tileType) : 0\n',
+    '                        if(index === 0) {\n',
+    '                            mainList.currentIndex = 0;\n                            mainList.currentItem.forceActiveFocus();\n',
+    '                mainList.positionViewAtBeginning();\n                mainList.currentIndex = 0;\n',
+  ].join('');
+  const sources = new Map([
+    ['AppInitializer/GlobalStyle.qml', 'focused: "#cf0652"\nfocusColor: "#cf0652"\n            case "recent":\n                return normalWidth;\n'],
+    ['Containers/Main/MainRibbon.qml', ribbon],
+    ['Containers/Main/LaunchPoint.qml', '                anchors.verticalCenterOffset: -style.popUp.height\n'],
+  ]);
+  const out = applyThemePatches(sources, withThemeOptions(baseTheme(), { hideRecent: true, hideAppNames: true }));
+  assert.match(out.get('AppInitializer/GlobalStyle.qml'), /case "recent":\n {16}return 0;/);
+  const patched = out.get('Containers/Main/MainRibbon.qml');
+  assert.match(patched, /visible: !\(objData && objData.isRecentTile\)/);
+  assert.match(patched, /if\(index <= 1\)/);
+  assert.equal(patched.match(/mainList.currentIndex = 1;/g).length, 2);
+  assert.match(out.get('Containers/Main/LaunchPoint.qml'), /style.tile.angle === 0 \? 0 : -style.popUp.height/);
+});
+
+test('the preview-row option refuses a launcher whose RelatedList changed', () => {
+  const sources = new Map([
+    ['AppInitializer/GlobalStyle.qml', 'focused: "#cf0652"\nfocusColor: "#cf0652"\n'],
+    ['Containers/Sub/RelatedList.qml', 'property bool display: true\n'],
+  ]);
+  assert.throws(() => applyThemePatches(sources, withThemeOptions(baseTheme(), { hideSubmenu: true })), (err) => err.statusCode === 409);
+});
+
 test('importThemeZip unpacks a multi-theme pack into Themes/', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lgi-themes-'));
   const second = { ...baseTheme(), id: 'second-theme', name: 'Second' };
@@ -98,4 +153,10 @@ test('importThemeZip rejects a zip without theme.json', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lgi-themes-'));
   await assert.rejects(importThemeZip(zip([{ name: 'readme.txt', data: Buffer.from('hi') }]), dir), /No theme.json/);
   await fs.rm(dir, { recursive: true, force: true });
+});
+
+test('preview option queries accept "+" and "," in any order and ignore unknown keys', () => {
+  assert.equal(optionKeyFromQuery('hideAppNames+hideSubmenu+hideRecent'), 'hideAppNames+hideSubmenu+hideRecent');
+  assert.equal(optionKeyFromQuery('hideRecent,hideAppNames,bogus'), 'hideAppNames+hideRecent');
+  assert.equal(optionKeyFromQuery(null), '');
 });

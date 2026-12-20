@@ -9,18 +9,43 @@
 </p>
 
 <br>
-<br>
 
 <p align="center">
   <img src="docs/screenshot.png" alt="LG Injector web UI" width="900">
 </p>
 
 <br>
+
+---
+
 <br>
 
-LG Injector converts your photos to 4K (`3840x2160`) baseline sRGB JPEGs and mounts them over LG's built-in Gallery (`igallery`) themes using read-only-safe bind mounts on `/media/developer/lginjector`. LG's stock wallpapers stay untouched, and you can restore stock at any time.
+## Features
 
-It can also build and install your own webOS apps on the same TV.
+| | |
+| --- | --- |
+| 🖼️ **Wallpapers** | Put your own photos into the TV's Gallery app. They are converted to 4K automatically. |
+| 🎨 **Home bar themes** | Restyle the Home bar with themes from [**LG Themes**](https://github.com/starseed-64/LG-Themes), with a live preview before you apply. |
+| 🧹 **Clean-up options** | Hide app names (icons are centred), hide the preview row above the bar, and hide the recent apps slot. Works with every theme and the stock look. |
+| 🔁 **Custom app icons** | Don't like an app's icon (for example SmartTube)? Upload your own and it replaces the icon on the Home bar. |
+| 📦 **Your own apps** | Install your own webOS apps or `.ipk` files, then launch or remove them. |
+| ↩️ **Always reversible** | Nothing on the TV's system partition is changed. One click brings back the stock wallpapers, Home bar or icons. |
+
+<br>
+
+## Home bar themes
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/glass-dock-hideAppNames+hideSubmenu+hideRecent.jpg" alt="Glass Dock theme" width="900">
+</p>
+
+| Glass Dock | Side Rail |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/glass-dock-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> | <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/side-rail-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> |
+| **Neon City** | **OLED Noir** |
+| <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/neon-city-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> | <img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/screenshots/oled-noir-hideAppNames+hideSubmenu+hideRecent.jpg" width="430"> |
+
+<sub>Real screenshots from an LG OLED55C97LA (webOS 4.5) with app names, preview row and recent apps slot hidden. The themes are free: get them from <a href="https://github.com/starseed-64/LG-Themes/releases/latest">LG Themes releases</a>.</sub>
 
 <br>
 
@@ -31,27 +56,66 @@ It can also build and install your own webOS apps on the same TV.
 ## Requirements
 
 - **Node.js 18+** on macOS or Windows 10/11
-- A rooted LG webOS TV with Homebrew Channel (`webosbrew`) and SSH (or Telnet for one-click SSH key authorization)
+- A **rooted LG webOS TV** with Homebrew Channel and SSH enabled
 
 <br>
 
 ## Quick Start
 
-### macOS
+1. **Download** this repository (green **Code** button → **Download ZIP**) and unzip it.
+2. **Start it.**
+   - macOS: double-click **`Start LG Injector.command`** (first time: right-click → **Open**).
+   - Windows: double-click **`Start LG Injector.bat`**.
 
-Double-click **`Start LG Injector.command`** (or run `npm start` in Terminal).
+   Your browser opens **http://127.0.0.1:4747**.
+3. **Connect your TV.** In **TV Connection**, enter the TV's IP address and click **Save & Test Connection**. If the TV has Telnet enabled in Homebrew Channel, click **Authorize This Computer via Telnet** once to set up an SSH key.
 
-If macOS blocks the first double-click, right-click `Start LG Injector.command` → **Open** once.
+<br>
 
-### Windows
+## Wallpapers, step by step
 
-Double-click **`Start LG Injector.bat`** (or run `npm start` in PowerShell / Command Prompt).
+1. Drop photos into the `Wallpapers/` folder or upload them in the web app.
+2. Turn the ones you want on, drag to reorder, and pick **cover** (fill the screen) or **contain** (show the whole photo).
+3. Click **Inject to TV**.
+4. On the TV, open **Gallery** and pick **Art Gallery**, **Art Photos** or **Colorful Spring**.
 
-### What happens on first run
+**Restore Stock Paintings** brings LG's own wallpapers back.
 
-Both launchers install `node_modules` automatically, start the local server at **http://127.0.0.1:4747**, and open your browser.
+<br>
 
-Pass `--no-open` (or set `LGINJECTOR_NO_OPEN=1`) to run headless without opening a browser tab.
+## Themes, step by step
+
+1. Click **Themes** in the top bar.
+2. Click **Download themes** (it opens the [LG Themes releases](https://github.com/starseed-64/LG-Themes/releases/latest)) and download a **Theme Pack** (all themes) or a single theme `.zip`. Do not unzip it.
+3. Click **Import theme pack (.zip)** and pick the file.
+4. Pick a theme and set the options:
+   - **Hide app names**: icons only, centred in the bar.
+   - **Hide the preview row**: removes the second menu above the app bar.
+   - **Hide the recent apps slot**: removes the recently opened app on the far left.
+
+   The **Preview** shows how it will look on the TV.
+5. Click **Apply to TV**. The Home bar restarts once (15 to 30 seconds).
+
+**Restore stock Home** brings LG's original Home bar back. The options also work without a theme: pick **LG Stock**.
+
+<br>
+
+## Custom app icons, step by step
+
+1. Click **Apps** in the top bar and scroll to **App icons**.
+2. Find the app (for example SmartTube) and click **Change icon**.
+3. Pick a square PNG or JPG (it is resized for you). The Home bar refreshes with your icon.
+
+**Reset** puts the original icon back.
+
+<br>
+
+## Your own apps
+
+1. Put an app folder (with `appinfo.json`) or a `.ipk` into the `Apps/` folder, or upload a `.ipk` in the **Apps** panel.
+2. Click **Install**. LG Injector packages and installs it, and it appears on the Home bar.
+
+`Apps/hello-lg-injector/` is a working example: the **LG Injector** tile with its logo.
 
 <br>
 
@@ -59,131 +123,27 @@ Pass `--no-open` (or set `LGINJECTOR_NO_OPEN=1`) to run headless without opening
 
 <br>
 
-## Managing Wallpapers
+## How it stays safe
 
-1. Drop images (`.jpg`, `.jpeg`, `.png`, `.webp`, `.tif`, `.tiff`) into the `Wallpapers/` folder or upload them through the web UI. Files added to the folder show up in the UI within a few seconds.
-
-2. Reorder, enable or disable, and pick a fit mode for each wallpaper:
-
-   - **`cover`**: fills the full 16:9 screen (center crop)
-   - **`contain`**: keeps the whole image visible with black bars if needed
-
-3. Click **Inject to TV**. LG Injector then:
-
-   - converts each enabled image into `.cache/tv/` as a verified `3840x2160` baseline JPEG (your originals are never modified),
-   - uploads them to `/media/developer/lginjector/wallpapers/`,
-   - hardlinks them across every slot in your selected themes (`spring`, `artgallery`, `artphotos`), including the six Art Gallery paintings that live inside the Gallery app itself,
-   - installs `/var/lib/webosbrew/init.d/30-lginjector`, and
-   - mounts everything immediately.
-
-With two or more wallpapers enabled they alternate from slot to slot, so the Gallery slideshow flips between them.
-
-### Showing them on the TV
-
-Open the **GALLERY** app on the TV and pick **Art Gallery**, **Art Photos** or **Colorful Spring**. Other themes (such as the video themes or the downloadable seasonal themes) still show LG's own content.
+- **No system files are changed.** Wallpapers, themes and icons are laid over the originals with bind mounts that vanish when removed.
+- **Themes are checked first.** Every patch must match your TV's launcher exactly, otherwise the theme is refused instead of half-applied. If the Home bar does not draw afterwards, LG Injector restores the stock launcher on its own.
+- **Survives reboots, not firmware updates.** Small startup scripts in `/var/lib/webosbrew/init.d/` re-apply your setup in the background without delaying boot. After an LG firmware update, themes switch themselves off until you apply them again.
+- **Your SSH password is never saved.** It stays in memory for the current session only.
 
 <br>
 
----
-
-<br>
-
-## Installing Your Own Apps
-
-Click **Apps** in the top bar.
-
-1. Put your app in the local `Apps/` folder, either as:
-
-   - a **folder** containing an `appinfo.json` (`id`, `version`, `type`, `title`, `main`, `icon`) plus your files, or
-   - a ready-made **`.ipk`** (you can also upload one from the Apps panel).
-
-2. Click **Install**. For folders, LG Injector builds the `.ipk` itself (no `ares-package` needed), uploads it over SSH to `/media/developer/temp/`, and installs it with webOS's `appInstallService`. Installed apps appear on the TV home screen and survive reboots.
-
-3. The panel also lists developer-installed apps on the TV, with **Launch** and **Remove** buttons.
-
-A working example lives in `Apps/hello-lg-injector/`. App ids must be lowercase (`com.yourname.app`) and versions look like `1.0.0`.
-
-Apps are installed under `/media/developer/apps`. Nothing in the system partitions is changed.
-
-<br>
-
----
-
-<br>
-
-## Home Themes
-
-<p align="center">
-  <a href="https://github.com/starseed-64/LG-Themes"><img src="https://raw.githubusercontent.com/starseed-64/LG-Themes/main/docs/logo-banner.svg" alt="LG Themes" width="300"></a>
-</p>
-
-LG Injector can restyle the TV's Home bar with themes from [**LG Themes**](https://github.com/starseed-64/LG-Themes): new colours, or completely new layouts such as a Netflix-style side rail or a floating glass dock.
-
-1. Download `LG-Themes-vX.Y.Z.zip` from the [LG Themes releases](https://github.com/starseed-64/LG-Themes/releases/latest).
-2. Click **Themes** in the top bar, then **Import theme pack (.zip)**.
-3. Click **Apply to TV** on a theme. The Home bar restarts once (about 15 to 30 seconds) and LG Injector shows a screenshot taken from the TV.
-4. **Restore stock Home** brings LG's original Home bar back.
-
-How it works:
-
-- LG Injector copies the launcher's QML from `/usr/palm/applications/com.webos.app.home/qml`, applies the theme's patches to the copy and bind-mounts it over the original. Stock files are never changed.
-- Every patch must match your TV's files exactly. If a firmware update moved LG's code, the theme is refused instead of half-applied.
-- webOS restores the Home bar from a saved snapshot (CRIU), so LG Injector discards that snapshot and cold-starts Home once. webOS then saves a new snapshot that already contains the theme.
-- If the Home bar does not render after applying, LG Injector restores the stock launcher automatically.
-- `/var/lib/webosbrew/init.d/31-lginjector-theme` re-mounts the theme after a reboot. It switches itself off after a firmware update.
-
-You can also unzip theme packs into the local `Themes/` folder yourself.
-
-<br>
-
----
-
-<br>
-
-## TV Authentication
-
-- **SSH key (recommended):** LG Injector auto-detects keys in `~/.ssh/` (`lginjector_ed25519`, `id_ed25519`, `id_rsa`).
-
-  If your TV has Telnet enabled (port 23) in Homebrew Channel, click **Authorize This Computer via Telnet** in the **TV Connection** panel. It creates or finds an ed25519 key, installs the public key into `/home/root/.ssh/authorized_keys`, and verifies SSH access automatically. Telnet can be switched off again afterwards.
-
-- **SSH password:** select password mode and enter the password for the current session. Passwords are kept in memory only and are never written to `config.json`.
-
-<br>
-
----
-
-<br>
-
-## Restoring Stock Wallpapers
-
-Click **Restore Stock** in the UI. LG Injector disables `/media/developer/lginjector/enabled` and unmounts every overlay it created. Your local `Wallpapers/` folder and the TV's stock files remain untouched.
-
-<br>
-
----
-
-<br>
-
-## Safety & Boot Persistence
-
-- Stock files on the TV are never overwritten. Everything is done with bind mounts that disappear when unmounted.
-
-- `/var/lib/webosbrew/init.d/30-lginjector` runs in a background subshell and exits `0` immediately during boot, so it never delays webOS startup or triggers Homebrew Channel failsafe mode.
-
-- Each target is checked against `/proc/mounts` before binding, so repeated runs never stack duplicate mounts.
-
-- Long remote commands are streamed over stdin because the TV's Dropbear SSH server rejects commands over roughly 9 KB.
-
-<br>
-
----
-
-<br>
-
-## Running Tests
+## Running tests
 
 ```bash
 npm test
 ```
 
-Tests run locally against fixtures (including `test/fixtures/Wallpaper1.jpg`) and never connect to a TV.
+Tests use local fixtures and never connect to a TV.
+
+<br>
+
+---
+
+<br>
+
+<sub>LG, webOS and all app names and logos belong to their owners. This project is not affiliated with LG Electronics.</sub>

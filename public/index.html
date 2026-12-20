@@ -334,7 +334,7 @@
     <div class="drawer-header">
       <div>
         <h2 id="appsTitle" class="drawer-title">Custom Apps</h2>
-        <p class="drawer-subtitle">Install your own webOS apps (folder or .ipk) on the TV</p>
+        <p class="drawer-subtitle">Install your own webOS apps (folder or .ipk) and change app icons on the TV</p>
       </div>
       <button type="button" id="closeAppsBtn" class="icon-btn" aria-label="Close Apps">
         <svg class="icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -357,6 +357,12 @@
         <div class="field">
           <span class="section-label">Installed on TV</span>
           <div id="tvAppsList" class="app-list"><p class="helper-text">Loading…</p></div>
+        </div>
+        <div class="field">
+          <span class="section-label">App icons</span>
+          <p class="helper-text">Don't like an app's icon? Upload your own (PNG, JPG or WebP, square works best). The app itself is not changed, and <em>Reset</em> brings the original back. The Home bar restarts once after each change.</p>
+          <input type="file" id="iconFileInput" accept="image/png,image/jpeg,image/webp" hidden>
+          <div id="iconAppsList" class="app-list"><p class="helper-text">Open this panel to load the TV's apps.</p></div>
         </div>
       </div>
     </div>
@@ -387,8 +393,61 @@
           <img id="themeShot" class="theme-shot" alt="Latest TV capture" hidden>
         </div>
         <div class="field">
+          <span class="section-label">Get themes</span>
+          <div class="theme-source">
+            <div>
+              <strong>LG Themes</strong>
+              <p class="helper-text">Free UI Themes made for LG Injector. Download a Theme Pack (or a single Theme) from the releases page, then import the .zip below.</p>
+            </div>
+            <div class="theme-source-links">
+              <a class="btn btn-primary" href="https://github.com/starseed-64/LG-Themes/releases/latest" target="_blank" rel="noopener">Download themes</a>
+              <a class="btn btn-ghost" href="https://github.com/starseed-64/LG-Themes" target="_blank" rel="noopener">Browse on GitHub</a>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <span class="section-label">Options</span>
+          <p class="helper-text">Set these before you apply. They work with every theme and with the stock Home bar.</p>
+          <div class="theme-options">
+            <label class="switch-row">
+              <input type="checkbox" id="optHideAppNames" data-option="hideAppNames">
+              <span class="switch" aria-hidden="true"></span>
+              <span class="switch-copy"><strong>Hide app names</strong><span>No titles under the icons, just the icons, centred in the bar.</span></span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="optHideSubmenu" data-option="hideSubmenu">
+              <span class="switch" aria-hidden="true"></span>
+              <span class="switch-copy"><strong>Hide the preview row</strong><span>Removes the second menu above the app bar (recent videos, channels).</span></span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="optHideRecent" data-option="hideRecent">
+              <span class="switch" aria-hidden="true"></span>
+              <span class="switch-copy"><strong>Hide the recent apps slot</strong><span>Removes the recently opened app tile on the far left of your apps.</span></span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="section-label">Preview</span>
+          <div class="theme-preview">
+            <div class="theme-preview-media">
+              <img id="themePreviewImg" alt="Preview of the selected theme" hidden>
+              <p id="themePreviewEmpty" class="helper-text">Pick a theme below to preview it.</p>
+            </div>
+            <div class="theme-preview-side">
+              <strong id="themePreviewName">No theme selected</strong>
+              <span id="themePreviewNote" class="theme-card-meta"></span>
+              <ol class="theme-steps">
+                <li>LG Injector patches a copy of your TV's Home bar. LG's files stay untouched.</li>
+                <li>The Home bar restarts once (about 30 seconds).</li>
+                <li>You get a real capture from the TV. <em>Restore stock Home</em> undoes everything.</li>
+              </ol>
+              <button type="button" id="themePreviewApply" class="btn btn-primary" disabled>Apply to TV</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
           <span class="section-label">Theme library</span>
-          <p class="helper-text">Import the <code>LG-Themes-vX.Y.Z.zip</code> from the <a href="https://github.com/starseed-64/LG-Themes/releases/latest" target="_blank" rel="noopener">LG Themes releases</a>, or unzip it into <code id="themesDirDisplay" class="meta-path">Themes/</code>.</p>
+          <p class="helper-text">Import a <code>.zip</code> from <a href="https://github.com/starseed-64/LG-Themes/releases/latest" target="_blank" rel="noopener">LG Themes releases</a>, or unzip it into <code id="themesDirDisplay" class="meta-path">Themes/</code>.</p>
           <div class="theme-toolbar">
             <button type="button" id="themesImportBtn" class="btn btn-secondary">Import theme pack (.zip)</button>
             <button type="button" id="themesRefreshBtn" class="btn btn-ghost">Refresh</button>

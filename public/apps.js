@@ -7,6 +7,8 @@
     drawer: $('appsDrawer'),
     local: $('localAppsList'),
     tv: $('tvAppsList'),
+    icons: $('iconAppsList'),
+    iconFile: $('iconFileInput'),
     dir: $('appsDirDisplay'),
     upload: $('appsUploadBtn'),
     file: $('appsFileInput'),
@@ -55,10 +57,17 @@
     });
   }
 
-  function row({ title, subtitle, invalid = false, actions = [] }) {
+  function row({ title, subtitle, invalid = false, actions = [], icon = null }) {
     const el = document.createElement('div');
     el.className = 'app-row';
     el.dataset.invalid = String(invalid);
+    if (icon !== null) {
+      const img = document.createElement('img');
+      img.className = 'app-row-icon';
+      img.alt = '';
+      if (icon) img.src = icon;
+      el.append(img);
+    }
     const copy = document.createElement('div');
     copy.className = 'app-row-copy';
     const strong = document.createElement('strong');
@@ -163,9 +172,68 @@
     }
   }
 
+  function pickImage() {
+    return new Promise((resolve) => {
+      dom.iconFile.value = '';
+      dom.iconFile.onchange = () => resolve(dom.iconFile.files[0] || null);
+      dom.iconFile.click();
+    });
+  }
+
+  async function loadIcons() {
+    empty(dom.icons, 'Loading the TV\'s apps…');
+    try {
+      const data = await api('/api/tv/icons');
+      if (data.apps.length === 0) return empty(dom.icons, 'No apps found on the TV.');
+      dom.icons.replaceChildren(
+        ...data.apps.map((app) =>
+          row({
+            title: app.title,
+            subtitle: `${app.id}${app.custom ? ' · custom icon' : ''}`,
+            icon: app.icon,
+            actions: [
+              {
+                label: 'Change icon',
+                primary: true,
+                run: async () => {
+                  const file = await pickImage();
+                  if (!file) return;
+                  toast('info', `Changing the ${app.title} icon…`, 'The Home bar restarts once.');
+                  await api(`/api/tv/icons/${encodeURIComponent(app.id)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/octet-stream' },
+                    body: file,
+                  });
+                  toast('success', `${app.title} has a new icon`);
+                  await loadIcons();
+                },
+              },
+              ...(app.custom
+                ? [
+                    {
+                      label: 'Reset',
+                      run: async () => {
+                        toast('info', `Restoring the original ${app.title} icon…`);
+                        await post(`/api/tv/icons/${encodeURIComponent(app.id)}/reset`, {});
+                        toast('success', `${app.title} icon restored`);
+                        await loadIcons();
+                      },
+                    },
+                  ]
+                : []),
+            ],
+          }),
+        ),
+      );
+    } catch (err) {
+      empty(dom.icons, `Cannot read the TV's apps: ${err.message}`);
+    }
+  }
+
   function refreshAll() {
     loadLocal().catch((err) => toast('error', 'Cannot list local apps', err.message));
     loadTv();
+    loadIcons();
   }
 
   function openDrawer() {
